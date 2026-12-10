@@ -271,6 +271,7 @@ details.ref summary{cursor:pointer;font-weight:700}details.ref code{font-size:12
       <label class="f">Helligkeit</label><input type="range" min="5" max="100" id="s-bright">
       <label class="f">Lautstärke</label><input type="range" min="0" max="100" id="s-vol">
       <div class="row between" style="margin-top:14px"><span>Systemtöne</span><label class="sw"><input type="checkbox" id="s-sounds"><span></span></label></div>
+      <div class="row between" style="margin-top:10px"><span>AirPlay-Lautsprecher (Ton von iPhone, iPad und Mac)</span><label class="sw"><input type="checkbox" id="s-airplay"><span></span></label></div>
       <div class="row between" style="margin-top:10px"><span>Bewegung reduzieren (keine Animationen)</span><label class="sw"><input type="checkbox" id="s-motion"><span></span></label></div>
       <div class="row between" style="margin-top:10px"><span>Nachtmodus (dimmen, schläfrig)</span><label class="sw"><input type="checkbox" id="s-night"><span></span></label></div>
       <label class="f">Lautsprecher <span id="s-spkstate" style="font-weight:500"></span></label>
@@ -526,8 +527,18 @@ $$("#q-theme button").forEach(b => b.onclick = async () => { await api("/api/set
 const PLAYSTATE = { connecting: "verbindet", buffering: "lädt", playing: "läuft", paused: "pausiert", error: "Fehler" };
 const PLAYING = ["playing", "buffering", "connecting"];
 function renderPlay() {
-  const p = ST.stream || {}, on = p.state && p.state !== "idle";
-  $("#play-card").classList.toggle("hidden", !on);
+  const p = ST.stream || {}, on = p.state && p.state !== "idle", ap = ST.airplay || {};
+  $("#play-card").classList.toggle("hidden", !on && !ap.connected);
+  $("#play-toggle").classList.toggle("hidden", !!ap.connected && !on);
+  if (ap.connected && !on) {  // AirPlay: steuern lässt es sich nur am sendenden Gerät
+    $("#play-state").textContent = ap.playing ? "AirPlay" : "AirPlay · wartet";
+    $("#play-name").textContent = "AirPlay von " + (ap.sender || "einem Gerät");
+    $("#play-title").textContent = [ap.title, ap.artist].filter(Boolean).join(" – ");
+    $("#play-card").dataset.airplay = "1";
+    if (document.activeElement !== $("#play-vol")) $("#play-vol").value = ST.settings.volume;
+    return;
+  }
+  $("#play-card").dataset.airplay = "";
   if (!on) return;
   $("#play-state").textContent = PLAYSTATE[p.state] || p.state;
   $("#play-name").textContent = p.name || p.station || "Radio";
@@ -537,7 +548,7 @@ function renderPlay() {
   if (document.activeElement !== $("#play-vol")) $("#play-vol").value = ST.settings.volume;
 }
 function fmtMin(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
-async function streamCmd(a) { await api("/api/stream", { body: { action: a } }); setTimeout(refresh, 400); }
+async function streamCmd(a) { if (a === "stop" && $("#play-card").dataset.airplay) a = "airplay-stop"; await api("/api/stream", { body: { action: a } }); setTimeout(refresh, 400); }
 function streamToggle() { streamCmd(PLAYING.includes((ST.stream || {}).state) ? "pause" : "resume"); }
 let volT; $("#play-vol").oninput = e => { clearTimeout(volT); volT = setTimeout(() => api("/api/settings", { body: { volume: +e.target.value } }), 150); };
 let brT; $("#q-bright").oninput = e => { clearTimeout(brT); brT = setTimeout(() => api("/api/settings", { body: { brightness: +e.target.value } }), 150); };
@@ -797,7 +808,7 @@ function fillSettings() {
   fillFace();
   $("#s-name").value = s.name; $("#s-c24").checked = s.clock24; $("#s-secs").checked = s.showSeconds;
   $("#s-tz").innerHTML = TZ.map(([n, p]) => `<option value="${p}" data-n="${n}" ${n === s.tzName ? "selected" : ""}>${n}</option>`).join("");
-  $("#s-bright").value = s.brightness; $("#s-vol").value = s.volume; $("#s-sounds").checked = s.sounds; $("#s-night").checked = s.nightMode;
+  $("#s-bright").value = s.brightness; $("#s-vol").value = s.volume; $("#s-sounds").checked = s.sounds; $("#s-airplay").checked = s.airplay !== false; $("#s-night").checked = s.nightMode;
   $("#s-nfrom").value = s.nightFrom; $("#s-nto").value = s.nightTo; $("#s-ret").value = s.returnMinutes;
   $("#s-motion").checked = !!s.reduceMotion; $("#s-spk").value = String(s.speaker || 0);
   $("#s-spkstate").textContent = "· " + (["wird geprüft …", "erkannt", "nicht erkannt"][ST.speakerDetected] || "");
@@ -808,7 +819,7 @@ async function saveDevice() {
   try { await api("/api/settings", { body: { name: $("#s-name").value, tz: o.value, tzName: o.dataset.n, clock24: $("#s-c24").checked, showSeconds: $("#s-secs").checked } }); toast("Gespeichert"); refresh(); } catch (e) { toast(e.message); }
 }
 async function saveDisplay() {
-  try { await api("/api/settings", { body: { brightness: +$("#s-bright").value, volume: +$("#s-vol").value, sounds: $("#s-sounds").checked, nightMode: $("#s-night").checked, reduceMotion: $("#s-motion").checked, speaker: +$("#s-spk").value, nightFrom: +$("#s-nfrom").value, nightTo: +$("#s-nto").value, returnMinutes: +$("#s-ret").value } }); toast("Gespeichert"); refresh(); } catch (e) { toast(e.message); }
+  try { await api("/api/settings", { body: { brightness: +$("#s-bright").value, volume: +$("#s-vol").value, sounds: $("#s-sounds").checked, airplay: $("#s-airplay").checked, nightMode: $("#s-night").checked, reduceMotion: $("#s-motion").checked, speaker: +$("#s-spk").value, nightFrom: +$("#s-nfrom").value, nightTo: +$("#s-nto").value, returnMinutes: +$("#s-ret").value } }); toast("Gespeichert"); refresh(); } catch (e) { toast(e.message); }
 }
 async function recheckSpk() { await api("/api/settings", { body: { detectSpeaker: true } }); toast("Lautsprecher wird geprüft …"); setTimeout(async () => { await refresh(); fillSettings(); }, 2500); }
 async function savePw() { try { await api("/api/settings", { body: { password: $("#s-pw").value } }); toast($("#s-pw").value ? "Passwort gesetzt" : "Passwort entfernt"); } catch (e) { toast(e.message); } }

@@ -675,7 +675,7 @@ String setConfig(const String& id, JsonObjectConst values) {
       }
       if (clean.length() > 8192) return s.label + ": zu lang";
       sv = clean;
-    } else if (sv.length() > 512) return s.label + ": zu lang";
+    } else if (sv.length() > 2048) return s.label + ": zu lang (höchstens 2048 Zeichen)";  // z. B. OAuth-Antwort-Adressen
     if (s.type == "secret" && !sv.length()) w->values.erase(s.key);
     else w->values[s.key] = sv;
   }

@@ -1,6 +1,6 @@
 # Schnittstellen
 
-> Stand: KumiOS 1.1.0. Die Lua-API für Widgets steht in [WIDGETS.md](WIDGETS.md).
+> Stand: KumiOS 1.2.0. Die Lua-API für Widgets steht in [WIDGETS.md](WIDGETS.md).
 
 KumiOS lässt sich auf zwei Wegen von außen steuern: über die **REST-API** der Weboberfläche (WLAN) und über die
 **serielle Konsole** (USB). Beide benutzt auch das Werkzeug `./kumi`.
@@ -32,12 +32,12 @@ Parameter können als JSON-Körper oder (bei einfachen Aufrufen) als Formular-/U
 
 | Methode | Pfad | Körper / Parameter | |
 |---|---|---|---|
-| GET | `/api/status` | – | Name, Version, WLAN (`connected`, `ssid`, `ip`, `rssi`, `host`, `ap`, `apSsid`), Zeit (`timeValid`, `time`), `uptime`, `heap`, `psram`, `audio`, `safeMode`, `mood`, `theme`, laufender Stream unter `stream` und die wichtigsten Einstellungen unter `settings` |
-| POST | `/api/settings` | Teilmenge von `name`, `tz`, `tzName`, `accent`, `theme` (`dark`/`light`/`auto`), `brightness`, `volume`, `sounds`, `nightMode`, `nightFrom`, `nightTo`, `returnMinutes`, `showSeconds`, `reduceMotion`, `speaker` (0 auto, 1 vorhanden, 2 keiner), `detectSpeaker`, `faceStyle`, `faceAuto`, `faceSet`, `faceMood`, `faceWidgets`, `faceClock`, `password` | Einstellungen ändern; nur übergebene Felder werden gesetzt |
+| GET | `/api/status` | – | Name, Version, WLAN (`connected`, `ssid`, `ip`, `rssi`, `host`, `ap`, `apSsid`), Zeit (`timeValid`, `time`), `uptime`, `heap`, `psram`, `audio`, `safeMode`, `mood`, `theme`, laufender Stream unter `stream`, AirPlay unter `airplay` (`enabled`, `connected`, `playing`, `sender`, `title`, `artist`, `volume`, Paketstatistik `packets`/`lost`/`bad`/`resent`) und die wichtigsten Einstellungen unter `settings` |
+| POST | `/api/settings` | Teilmenge von `name`, `tz`, `tzName`, `accent`, `theme` (`dark`/`light`/`auto`), `brightness`, `volume`, `sounds`, `nightMode`, `nightFrom`, `nightTo`, `returnMinutes`, `showSeconds`, `reduceMotion`, `airplay` (AirPlay-Lautsprecher an/aus), `speaker` (0 auto, 1 vorhanden, 2 keiner), `detectSpeaker`, `faceStyle`, `faceAuto`, `faceSet`, `faceMood`, `faceWidgets`, `faceClock`, `password` | Einstellungen ändern; nur übergebene Felder werden gesetzt |
 | GET | `/api/wifi/scan` | `start` (optional) | Netzwerke in der Nähe; startet bei Bedarf einen Suchlauf |
 | POST | `/api/wifi` | `{"ssid": "…", "pass": "…"}` | WLAN setzen und verbinden |
 | POST | `/api/mood` | `{"mood": "froh", "seconds": 10}` | Stimmung des Gesichts: `neugierig froh fokussiert schlaefrig erstaunt skeptisch verspielt` |
-| POST | `/api/stream` | `{"action": "pause" \| "resume" \| "stop"}` | laufendes Radio/Podcast steuern |
+| POST | `/api/stream` | `{"action": "pause" \| "resume" \| "stop" \| "airplay-stop"}` | laufendes Radio/Podcast steuern bzw. AirPlay-Verbindung beenden |
 | POST | `/api/ota` | Multipart, Datei `kumios-update.bin` | Firmware-Update; das Gerät startet danach neu |
 | POST | `/api/restart` | – | Neustart |
 | POST | `/api/factory-reset` | – | Werkseinstellungen: löscht NVS und alle Widgets, startet neu |

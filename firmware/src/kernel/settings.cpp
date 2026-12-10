@@ -18,6 +18,7 @@ void Settings::load() {
   brightness = p.getUChar("bright", brightness);
   volume = p.getUChar("vol", volume);
   sounds = p.getBool("sounds", sounds);
+  airplay = p.getBool("airplay", airplay);
   nightMode = p.getBool("night", nightMode);
   nightFrom = p.getUChar("nfrom", nightFrom);
   nightTo = p.getUChar("nto", nightTo);
@@ -51,6 +52,7 @@ void Settings::save() {
   p.putUChar("bright", brightness);
   p.putUChar("vol", volume);
   p.putBool("sounds", sounds);
+  p.putBool("airplay", airplay);
   p.putBool("night", nightMode);
   p.putUChar("nfrom", nightFrom);
   p.putUChar("nto", nightTo);

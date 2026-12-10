@@ -1,6 +1,6 @@
 # Widget-Katalog
 
-> Stand: KumiOS 1.1.0. Alle Widgets liegen im Quellcode unter [`widgets/examples/`](../widgets/examples/) und sind im
+> Stand: KumiOS 1.2.0. Alle Widgets liegen im Quellcode unter [`widgets/examples/`](../widgets/examples/) und sind im
 > Installer und in der Weboberfläche (*Widgets → Beispiele*) enthalten. Wie man eigene Widgets schreibt, steht in
 > [WIDGETS.md](WIDGETS.md).
 
@@ -11,7 +11,7 @@
 | [Countdown](#countdown) | 2.0.0 | Lua | – | eigene (nächster Termin) |
 | [Kalender](#kalender) | 2.0.0 | JSON-Seite | – | Kalenderwoche |
 | [Radio](#radio) | 2.0.0 | Lua | Lautsprecher | eigene (Sender, Titel) |
-| [Spotify](#spotify) | 1.0.0 | Lua | Internet (Spotify), Spotify Premium | eigene (Titel, Interpret) |
+| [Spotify](#spotify) | 1.1.0 | Lua | Internet (Spotify), Spotify Premium | eigene (Titel, Interpret) |
 | [Stoppuhr](#stoppuhr) | 1.0.0 | JSON-Seite | – | laufende Zeit |
 | [Timer](#timer) | 1.0.0 | Lua | Lautsprecher | eigene (Restzeit) |
 | [Tischuhr](#tischuhr) | 2.0.0 | JSON-Seite | – | Uhrzeit |
@@ -203,12 +203,17 @@ des Senders unter „Webradio“/„Stream-Adressen“, die eines Podcasts als �
 
 ## Spotify
 
-**Fernbedienung für Spotify mit Playlists und Titellisten.** `kumios.spotify`, 1.0.0 – braucht **Spotify Premium** und
+**Fernbedienung für Spotify mit Playlists und Titellisten.** `kumios.spotify`, 1.1.0 – braucht **Spotify Premium** und
 die Freigabe für die Hosts `accounts.spotify.com` und `api.spotify.com`.
 
 Gespielt wird **nicht auf dem Kumiki**, sondern über Spotify Connect auf deinem Handy, Computer, Tablet oder
 Lautsprecher: Spotify erlaubt das Abspielen nur in seinen eigenen Apps (Kopierschutz). Der Kumiki zeigt deine
 Playlists und ihre Titel und steuert die Wiedergabe.
+
+**Ton aus dem Kumiki-Lautsprecher (ab KumiOS 1.2.0):** In der Spotify-App auf iPhone, iPad oder Mac beim
+Geräte-Symbol *AirPlay* → *KumiOS* wählen (Mac: auch über *Kontrollzentrum → Ton*). Spotify spielt dann auf dem
+Handy/Mac weiter, der Ton kommt per AirPlay aus dem Kumiki – das Widget bleibt die Fernbedienung (als Gerät zeigt es
+dann das Handy bzw. den Mac). Siehe [Bedienung → AirPlay](BEDIENUNG.md#airplay-ton-vom-iphone-ipad-oder-mac).
 
 ### Einmalig einrichten
 
@@ -234,12 +239,17 @@ Gespeichert wird nur das Anmelde-Token, im Speicher des Widgets auf dem Gerät. 
 | **⏮** / **⏭** | vorheriger / nächster Titel |
 | **Abspielen** / **Pause** | setzt die Wiedergabe fort bzw. pausiert sie |
 
-- Die Seite zeigt Titel, Interpret, das Gerät, auf dem gespielt wird, und den Fortschritt.
+- Die Seite zeigt Titel, Interpret, den Fortschritt und bei **„Ton: …“** das Gerät, auf dem gespielt wird.
+- **Gerät wählen:** auf „Ton: …“ tippen – es erscheinen alle Geräte, auf denen Spotify gerade offen ist (Handy,
+  Computer, Lautsprecher). Ein Tipp schaltet die Wiedergabe dorthin. Das gewählte Gerät merkt sich das Widget und spielt
+  auch später dort, selbst wenn Spotify von sich aus ein anderes verbundenes Gerät nimmt.
+- **Lautstärke** unten: − / + oder direkt auf den Balken tippen. Sie gilt für das Gerät, auf dem Spotify spielt.
+  Manche Geräte (z. B. iPhones) lassen ihre Lautstärke nicht fernsteuern – dann steht dort „Lautstärke am Gerät einstellen“.
 - **Antippen** öffnet **deine Playlists**; ein Tipp auf eine Playlist zeigt ihre **Titelliste**, ein Tipp auf einen
   Titel spielt die Playlist ab diesem Titel. Blättern mit Wischen oder ⌃ / ⌄; weitere Einträge werden beim Blättern
   nachgeladen (bis zu 100 Playlists und 300 Titel je Playlist).
-- Läuft gerade nirgends Spotify, startet das Widget auf dem zuletzt benutzten Gerät bzw. auf einem, das Spotify gerade
-  geöffnet hat. Findet es keins: Spotify auf dem Handy oder Computer öffnen und noch einmal tippen.
+- Läuft gerade nirgends Spotify, startet das Widget auf dem gewählten bzw. zuletzt benutzten Gerät oder auf einem, das
+  Spotify gerade geöffnet hat. Findet es keins: Spotify auf dem Handy oder Computer öffnen und noch einmal tippen.
 - Spotify zeigt mit einer App im Entwicklungsmodus nur die Titel **eigener** Playlists (und solcher, an denen du
   mitarbeitest); von Spotify erstellte Playlists wie „Mix der Woche“ lassen sich nicht öffnen.
 

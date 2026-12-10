@@ -1,6 +1,6 @@
 # Bedienungsanleitung
 
-> Gilt für KumiOS 1.1.0. Installation: [INSTALLATION.md](INSTALLATION.md).
+> Gilt für KumiOS 1.2.0. Installation: [INSTALLATION.md](INSTALLATION.md).
 
 KumiOS besteht aus drei Teilen, die zusammenspielen:
 
@@ -65,16 +65,30 @@ erscheinen sofort. Widgets können das abfragen und sich ebenfalls ruhig verhalt
 ein Lautsprecher erkannt, erscheinen Widgets, die einen brauchen (Radio, Timer). Die Erkennung lässt sich wiederholen
 oder fest einstellen.
 
+## AirPlay: Ton vom iPhone, iPad oder Mac
+
+Der Kumiki ist im selben WLAN als **AirPlay-Lautsprecher** sichtbar – unter seinem Gerätenamen (Standard *KumiOS*).
+Voraussetzung: Ein Lautsprecher ist angeschlossen.
+
+- **iPhone/iPad:** Kontrollzentrum → AirPlay-Symbol bei der Wiedergabe → *KumiOS*. Oder direkt in der App
+  (z. B. Spotify: Geräte-Symbol → *AirPlay oder Bluetooth* → *KumiOS*).
+- **Mac:** Kontrollzentrum → *Ton* → *KumiOS*, oder in Spotify/Musik das AirPlay-Symbol.
+- Lautstärke stellst du am sendenden Gerät ein; die Systemlautstärke des Kumiki gilt zusätzlich.
+- Startest du am Kumiki Radio oder einen Podcast, endet AirPlay – und umgekehrt. Wecker und Timer klingeln trotzdem.
+- Ton hat eine Verzögerung von etwa einer Sekunde (wie bei allen AirPlay-Lautsprechern); bei Videos gleicht das
+  iPhone/der Mac das Bild automatisch an.
+- Ausschalten: Weboberfläche → *Einstellungen → Anzeige & Ton → AirPlay-Lautsprecher*.
+
 ## Weboberfläche
 
 Im selben WLAN `http://kumios.local` öffnen (oder die IP-Adresse aus *Einstellungen → WLAN*).
 
 | Bereich | Inhalt |
 |---|---|
-| **Übersicht** | Live-Bild des Displays, Stimmungen auslösen, Schnelleinstellungen, Karte *Wiedergabe* (Pause, Stopp, Lautstärke), solange Radio oder ein Podcast läuft |
+| **Übersicht** | Live-Bild des Displays, Stimmungen auslösen, Schnelleinstellungen, Karte *Wiedergabe* (Pause, Stopp, Lautstärke), solange Radio, ein Podcast oder AirPlay läuft |
 | **Widgets** | Beispiele mit einem Klick installieren, ZIP hochladen (auch aus der Kumiki-Widget-Werkstatt), aktivieren, Reihenfolge ändern, Einstellungen eintragen, Zugriffe freigeben, Protokoll lesen, löschen |
 | **Widget-Studio** | eigene Widgets im Browser schreiben: Lua-Editor mit Vorlagen, *Auf Gerät installieren* (⌘S / Strg+S), Live-Protokoll, ZIP-Export, Funktionsreferenz |
-| **Einstellungen** | Gesicht, Gerät & Zeit (Name, Zeitzone), Anzeige & Ton, WLAN, Sicherheit (Passwort) |
+| **Einstellungen** | Gesicht, Gerät & Zeit (Name, Zeitzone), Anzeige & Ton (auch *AirPlay-Lautsprecher* ein/aus), WLAN, Sicherheit (Passwort) |
 | **System** | Firmware-Update über WLAN, Neustart, Werkseinstellungen, Entwickler-Protokoll |
 
 **Passwort:** Unter *Einstellungen → Sicherheit* lässt sich die Geräteseite schützen (Benutzername `kumi`).

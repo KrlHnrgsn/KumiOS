@@ -5,6 +5,41 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 [Semantic Versioning](https://semver.org/lang/de/). Die Firmware-Version steht in `firmware/src/config.h`
 (`KUMIOS_VERSION`), jedes Widget hat seine eigene Version in seiner `widget.json`.
 
+## [1.2.0] – 2026-12-11
+
+### Neu: AirPlay-Lautsprecher
+
+- Der Kumiki erscheint auf **iPhone, iPad und Mac als AirPlay-Lautsprecher** (unter seinem Gerätenamen). Ton aus
+  jeder App – Spotify, Musik, Podcasts, YouTube im Browser – kommt dann aus dem eingebauten Lautsprecher.
+- Verschlüsselte Übertragung (AirPlay 1 / RAOP, Apple Lossless), Lautstärke und Titelanzeige vom sendenden Gerät,
+  verlorene Pakete werden nachgefordert, die Taktabweichung zwischen Sender und Kumiki wird ausgeglichen.
+- Radio/Podcast und AirPlay teilen sich den Lautsprecher: Was zuletzt gestartet wird, spielt. Wecker- und Timer-Töne
+  haben weiterhin Vorrang.
+- In der Weboberfläche: Schalter *Einstellungen → Anzeige & Ton → AirPlay-Lautsprecher* und die Karte *Wiedergabe*
+  zeigt, von welchem Gerät gerade gespielt wird. `/api/status` liefert dazu `airplay`.
+- Mit Spotify: Auf dem Handy oder Mac bei den Geräten **AirPlay → KumiOS** wählen – so spielt Spotify über den
+  Kumiki-Lautsprecher, das Spotify-Widget bleibt die Fernbedienung.
+
+### Spotify 1.1.0
+
+- **Lautstärke** des Geräts, auf dem Spotify spielt (− / + oder auf den Balken tippen); Geräte ohne Fernsteuerung der
+  Lautstärke (z. B. iPhone) werden erkannt.
+- **Gerät wählen:** „Ton: …“ antippen zeigt alle Spotify-Geräte, ein Tipp schaltet die Wiedergabe dorthin. Die Wahl
+  bleibt bestehen, auch wenn Spotify von sich aus ein anderes verbundenes Gerät als Lautsprecher nimmt.
+
+### Behoben
+
+- **Radio knisterte/hakte kurz:** Der Puffer der Tonausgabe fasste nur ~30 ms; verzögerte sich der MP3-Decoder kurz
+  (WLAN, Display), lief er leer. Jetzt liegt ein Tonpuffer von ~340 ms dazwischen, den ein eigener Task mit hoher
+  Priorität ausspielt – keine Aussetzer mehr, auch bei viel Bewegung auf dem Display.
+- Die Tonausgabe merkt sich, welcher Task sie gerade benutzt; beim Wechsel zwischen Radio und AirPlay kann der eine
+  dem anderen den Lautsprecher nicht mehr umstellen oder abschalten.
+- Die Antwort-Adresse der Spotify-Anmeldung ließ sich nicht speichern („zu lang“): Text-Einstellungen von Widgets
+  dürfen jetzt bis zu 2048 statt 512 Zeichen lang sein.
+- Spotify: Der Abspielen/Pause-Knopf zeigte nicht immer den echten Zustand.
+- Das Entwickler-Protokoll zeigt beim Radio alle 10 s Decoder-Last, Füllstand der Puffer, Aussetzer und
+  Dekodierfehler.
+
 ## [1.1.0] – 2026-12-10
 
 ### Radio 2.0.0: Podcasts mit Folgenliste und Weiterhören
@@ -146,5 +181,6 @@ ESP32-S3 N16R8) durch ein eigenes, quelloffenes System.
 - `./kumi widget install` über WLAN scheiterte bei größeren Widgets mit „Datei zu groß“.
 - Arbeitszeit-QR-Code öffnete eine Websuche bzw. „Kontakt hinzufügen“ statt der Zeiten.
 
+[1.2.0]: CHANGELOG.md#120--2026-12-11
 [1.1.0]: CHANGELOG.md#110--2026-12-10
 [1.0.0]: CHANGELOG.md#100--2026-12-10

@@ -11,6 +11,7 @@
 #include "net.h"
 #include "lock.h"
 #include "../board/audio.h"
+#include "../board/airplay.h"
 #include "../board/stream.h"
 #include "../ui/ui.h"
 #include "../widgets/manager.h"
@@ -132,11 +133,27 @@ void hStatus() {
       st["pos"] = si.posSec;
       st["dur"] = si.durSec;
     }
+    {
+      airplay::Info ai = airplay::info();
+      JsonObject ap = d["airplay"].to<JsonObject>();
+      ap["enabled"] = airplay::enabled();
+      ap["connected"] = ai.connected;
+      ap["playing"] = ai.playing;
+      ap["sender"] = ai.sender;
+      ap["title"] = ai.title;
+      ap["artist"] = ai.artist;
+      ap["volume"] = ai.volume;
+      ap["packets"] = ai.packets;
+      ap["lost"] = ai.lost;
+      ap["bad"] = ai.bad;
+      ap["resent"] = ai.resent;
+    }
     JsonObject s = d["settings"].to<JsonObject>();
     s["name"] = g_settings.deviceName;
     s["brightness"] = g_settings.brightness;
     s["volume"] = g_settings.volume;
     s["sounds"] = g_settings.sounds;
+    s["airplay"] = g_settings.airplay;
     s["theme"] = g_settings.theme;
     s["accent"] = g_settings.accent;
     s["tz"] = g_settings.tz;
@@ -179,6 +196,10 @@ void hSettings() {
       audio::setVolume(g_settings.volume);
     }
     if (b["sounds"].is<bool>()) g_settings.sounds = b["sounds"];
+    if (b["airplay"].is<bool>()) {
+      g_settings.airplay = b["airplay"];
+      airplay::setEnabled(g_settings.airplay);
+    }
     if (b["theme"].is<const char*>()) {
       String t = b["theme"].as<String>();
       if (t == "dark" || t == "light" || t == "auto") g_settings.theme = t;
@@ -468,6 +489,7 @@ void hStream() {
   if (a == "pause") stream::pause();
   else if (a == "resume") stream::resume();
   else if (a == "stop") stream::stop();
+  else if (a == "airplay-stop") airplay::stop();
   ok();
 }
 

@@ -5,6 +5,7 @@
 //  - Decoder (Kern 1): MP3 -> PCM (libhelix), Stereo -> Mono, an den Codec (I2S).
 // Töne, Aufnahmen und die Lautsprecher-Erkennung haben Vorrang: der Stream pausiert dann.
 #include "stream.h"
+#include "airplay.h"
 #include "audio.h"
 #include <WiFi.h>
 #include "esp_http_client.h"
@@ -54,6 +55,7 @@ volatile bool s_finished = false;   // Datei zu Ende gespielt
 volatile uint32_t s_consumed = 0;   // vom Decoder verarbeitete Bytes dieser Sitzung
 volatile uint32_t s_bitrate = 0;
 String s_haltErr;
+uint32_t s_decErr = 0, s_decUnder = 0;  // Messwerte: Dekodierfehler, Daten fehlten
 uint32_t s_decUs = 0, s_decWin = 0;  // Messung der Decoder-Last
 uint32_t s_ringBase = 0;            // Dateiposition des ersten Bytes im Puffer
 uint32_t s_total = 0;               // Dateigröße (0 = unbekannt)
@@ -498,13 +500,18 @@ void decodeSession(HMP3Decoder h, uint8_t* in, int16_t* pcm) {
     int r = MP3Decode(h, &p, &left, pcm, 0);
     s_decUs += micros() - tDec;
     if (millis() - s_decWin >= 10000) {
-      diag::log("[Radio] Decoder %.1f %% CPU, Puffer %u KB", s_decUs / 10.0f / (millis() - s_decWin),
-                (unsigned)(xStreamBufferBytesAvailable(s_ring) / 1024));
+      uint32_t ovf, minMs;
+      audio::streamStats(ovf, minMs, true);
+      diag::log("[Radio] Decoder %.1f %% CPU, Netzpuffer %u KB, Tonpuffer min %u ms, Aussetzer %u, Fehler %u",
+                s_decUs / 10.0f / (millis() - s_decWin), (unsigned)(xStreamBufferBytesAvailable(s_ring) / 1024),
+                (unsigned)minMs, (unsigned)ovf, (unsigned)s_decErr);
+      s_decErr = s_decUnder = 0;
       s_decUs = 0;
       s_decWin = millis();
     }
     int used = have - left;
     if (r == ERR_MP3_INDATA_UNDERFLOW) {
+      s_decUnder++;
       if (s_eof && xStreamBufferBytesAvailable(s_ring) == 0) {
         s_finished = true;
         break;
@@ -523,6 +530,7 @@ void decodeSession(HMP3Decoder h, uint8_t* in, int16_t* pcm) {
       continue;
     }
     if (r != ERR_MP3_NONE) {
+      s_decErr++;
       rp++;
       have--;
       s_consumed++;
@@ -918,6 +926,7 @@ bool start(uint32_t owner, const String& url, const String& name, String& err, u
     err = "kein Speicher";
     return false;
   }
+  airplay::stop();  // Radio hat Vorrang vor einer laufenden AirPlay-Wiedergabe
   // sofort sichtbar machen (der Leser übernimmt gleich)
   edit([&](Info& i) {
     i = Info();

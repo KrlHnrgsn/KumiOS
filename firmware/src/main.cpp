@@ -10,6 +10,7 @@
 #include "board/display.h"
 #include "board/touch.h"
 #include "board/audio.h"
+#include "board/airplay.h"
 #include "board/stream.h"
 #include "mbedtls/platform.h"
 #include "esp_task_wdt.h"
@@ -65,6 +66,7 @@ void setup() {
   } else diag::log("[KumiOS] Audio: nicht gefunden");
 
   net::begin();
+  if (audio::ok()) airplay::begin();  // braucht den Netzwerk-Stack
   {
     SysLock l;
     wm::begin(safeMode);

@@ -1,6 +1,6 @@
 # Systembeschreibung
 
-> Stand: KumiOS 1.1.0. Diese Datei erklärt, wie KumiOS intern aufgebaut ist – für alle, die den Code verstehen,
+> Stand: KumiOS 1.2.0. Diese Datei erklärt, wie KumiOS intern aufgebaut ist – für alle, die den Code verstehen,
 > ändern oder auf andere Hardware übertragen wollen.
 
 Inhalt: [Hardware](#hardware) · [Speicheraufteilung](#speicheraufteilung) · [Startablauf](#startablauf) ·
@@ -104,6 +104,8 @@ firmware/src/
     touch.*           Touch-Controller (I²C 0x55)
     audio.*           ES8311, Verstärker, Töne, PCM, Aufnahme, Lautsprecher-Erkennung
     stream.*          Internetradio/Podcasts: HTTP(S), Playlists, RSS, ICY, MP3-Dekodierung
+    airplay.*         AirPlay-1-Empfänger (RAOP): RTSP, RTP, AES, Wiedergabe mit Taktausgleich
+    alac.*            Apple-Lossless-Decoder (für AirPlay)
   gfx/                Grafik-Engine
     gfx.*             Zeichnen mit Kantenglättung (Rechtecke, Kreise, Ringe, Linien, Text, Icons, QR)
     font.h, fonts_data.h, icons.h   vorgerenderte Inter-Schriften und Material-Symbole (aus tools/fontgen.py)
@@ -167,6 +169,19 @@ künstlich einspeisen (für Tests und Automatisierung).
   - Podcasts (nicht live) lassen sich pausieren und setzen per HTTP-`Range`-Anfrage an derselben Stelle fort.
   - Töne, Timer-Klingeln und Aufnahmen haben Vorrang; der Stream pausiert solange.
   - Unterstützt wird MP3; AAC, Ogg und HLS nicht.
+- [`board/airplay.cpp`](../firmware/src/board/airplay.cpp): AirPlay-1-Empfänger (RAOP), meldet sich per mDNS als
+  `_raop._tcp` an (Port 5000, nur mit WLAN und Lautsprecher, abschaltbar über die Einstellung `airplay`).
+  - `airplay`-Task: RTSP-Sitzung (OPTIONS mit `Apple-Challenge`, ANNOUNCE, SETUP, RECORD, FLUSH, SET_PARAMETER für
+    Lautstärke und DMAP-Titel, TEARDOWN). Der AES-Schlüssel kommt RSA-OAEP-verschlüsselt mit dem öffentlich bekannten
+    AirPort-Express-Schlüssel; Signatur und Entschlüsselung über PSA Crypto (mbedTLS 4).
+  - `airplay-rtp`-Task: Audio-, Steuer- und Zeit-Port (UDP). Pakete werden mit der Hardware-AES entschlüsselt
+    (CBC, IV je Paket neu), mit [`board/alac.cpp`](../firmware/src/board/alac.cpp) dekodiert, auf Mono gemischt und
+    nach Sequenznummer in einen Ringpuffer (512 Pakete ≈ 4 s, PSRAM) gelegt. Lücken werden beim Sender nachgefordert.
+  - `airplay-play`-Task: puffert ~0,8 s vor, spielt mit 44,1 kHz über `audio::stream*` und gleicht die Taktabweichung
+    aus (je Paket einen Abtastwert weglassen oder verdoppeln, bei großem Überhang Pakete überspringen). Fehlende
+    Pakete werden als Stille gespielt.
+  - Radio und AirPlay schließen sich gegenseitig aus: `stream::start` beendet AirPlay, `RECORD` stoppt das Radio.
+    Alle Task-Stapel liegen im PSRAM.
 
 ## Netzwerk
 
@@ -179,7 +194,8 @@ künstlich einspeisen (für Tests und Automatisierung).
 - **Mit WLAN:** Verbindung als Station, automatische Wiederholung alle 30 s. Kommt 40 s lang keine Verbindung
   zustande, öffnet sich zusätzlich der Einrichtungs-Zugangspunkt. Ist die Einrichtung abgeschlossen und niemand mehr
   verbunden, schaltet er sich nach 60 s wieder ab.
-- **mDNS:** Hostname aus dem Gerätenamen (Standard `kumios.local`), Dienst `_http._tcp` mit `os=kumios`.
+- **mDNS:** Hostname aus dem Gerätenamen (Standard `kumios.local`), Dienst `_http._tcp` mit `os=kumios`; dazu
+  `_raop._tcp` für AirPlay (siehe oben).
 - **Zeit:** NTP (`pool.ntp.org`, `time.cloudflare.com`, `time.google.com`) mit POSIX-Zeitzonen-String.
   HTTPS-Zertifikate lassen sich erst nach der Zeitsynchronisation prüfen.
 

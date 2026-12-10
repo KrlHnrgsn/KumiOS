@@ -13,6 +13,7 @@ behalten ihre eigenen Lizenzen:
 | [Arduino-ESP32](https://github.com/espressif/arduino-esp32) / [ESP-IDF](https://github.com/espressif/esp-idf) | 4.0 / 6.x | Apache-2.0 | beim Build über PlatformIO (pioarduino) geladen; Teil der Firmware-Binärdateien |
 | [libhelix-mp3](https://github.com/chmorgan/libhelix-mp3) | – | RealNetworks Public Source License (RPSL) / RCSL | Teil von Arduino-ESP32, MP3-Dekodierung |
 | ESP-IDF `qrcode` (nach Project Nayuki) | – | MIT / Apache-2.0 | Teil von ESP-IDF, QR-Codes |
+| AirPort-Express-Schlüssel aus [shairport-sync](https://github.com/mikebrady/shairport-sync) (James Laird, Mike Brady) | – | MIT | `firmware/src/board/airplay_key.h` (öffentlich bekannter RSA-Schlüssel für AirPlay 1) |
 
 Die Hardware-Details stammen aus dem Herstellerbeispiel (LCDwiki, ST77922) sowie den Projekten
 [jlmeredith/ES3C35P](https://github.com/jlmeredith/ES3C35P) und [JasonBolbach/ES3C35P](https://github.com/JasonBolbach/ES3C35P).

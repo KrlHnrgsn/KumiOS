@@ -1,6 +1,6 @@
 # Widgets für KumiOS – Entwicklerhandbuch
 
-> Stand: KumiOS 1.1.0. Was die mitgelieferten Widgets können, steht im [Widget-Katalog](WIDGET-KATALOG.md).
+> Stand: KumiOS 1.2.0. Was die mitgelieferten Widgets können, steht im [Widget-Katalog](WIDGET-KATALOG.md).
 
 Ein Widget ist eine eigene Seite auf dem Display. Es gibt zwei Arten:
 
@@ -79,6 +79,8 @@ Oder im Browser: `http://kumios.local` → **Widget-Studio** → Vorlage wählen
 { "key": "sender", "label": "Sender",   "type": "list", "columns": ["Name", "Adresse"], "max": 20,
   "default": [["Deutschlandfunk", "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3"]] }
 ```
+
+`text` und `secret` dürfen bis zu 2048 Zeichen lang sein (**KumiOS 1.2.0**, vorher 512).
 
 `date` (**KumiOS**) zeigt im Browser eine Datumsauswahl; `kumiki.get` liefert `"JJJJ-MM-TT"`.
 

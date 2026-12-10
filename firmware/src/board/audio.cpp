@@ -5,6 +5,7 @@
 #include <ESP_I2S.h>
 #include <math.h>
 #include "esp_heap_caps.h"
+#include "freertos/stream_buffer.h"
 #include "../config.h"
 
 namespace audio {
@@ -17,7 +18,39 @@ QueueHandle_t s_results = nullptr;
 SemaphoreHandle_t s_dev = nullptr;     // I2S-Zugriff: Aufträge und Stream wechseln sich ab
 volatile bool s_preempt = false;       // ein Auftrag wartet -> Stream gibt das Gerät frei
 volatile bool s_streaming = false;
+TaskHandle_t s_streamOwner = nullptr;  // Task, dem die Stream-Wiedergabe gerade gehört (Radio oder AirPlay)
+bool ownsStream() { return s_streaming && s_streamOwner == xTaskGetCurrentTaskHandle(); }
 uint32_t s_rate = AUDIO_RATE;
+volatile uint32_t s_ovf = 0;           // I2S-Puffer leergelaufen (Aussetzer)
+i2s_chan_handle_t s_hooked = nullptr;
+SemaphoreHandle_t s_io = nullptr;      // I2S-Schreiben und Umkonfigurieren nie gleichzeitig (Ausgabe-Task!)
+struct Io {
+  Io() { if (s_io) xSemaphoreTake(s_io, portMAX_DELAY); }
+  ~Io() { if (s_io) xSemaphoreGive(s_io); }
+};
+
+// Stream-Puffer: Radio/AirPlay schreiben hinein, der Task „audio-out“ (hohe Priorität) leert ihn in die I2S-DMA.
+// Die DMA selbst fasst nur ~30 ms; der Puffer überbrückt Verzögerungen des Decoders (WLAN, Display, PSRAM).
+constexpr size_t PCM_FIFO = 32768;     // ≈ 340 ms bei 48 kHz mono 16 Bit
+StreamBufferHandle_t s_fifo = nullptr;
+StaticStreamBuffer_t s_fifoCtl;
+volatile bool s_outBusy = false;
+volatile uint32_t s_minFill = PCM_FIFO;  // kleinster Füllstand seit der letzten Messung (Bytes)
+volatile bool s_fifoPrimed = false;      // Puffer war schon einmal gefüllt (Anlauf zählt nicht)
+
+bool IRAM_ATTR onOvf(i2s_chan_handle_t, i2s_event_data_t*, void*) {
+  s_ovf = s_ovf + 1;
+  return false;
+}
+void hookOvf() {
+  i2s_chan_handle_t tx = s_i2s.txChan();
+  if (!tx) return;
+  i2s_channel_disable(tx);
+  i2s_event_callbacks_t cb = {};
+  cb.on_send_q_ovf = onOvf;
+  i2s_channel_register_event_callback(tx, &cb, nullptr);
+  i2s_channel_enable(tx);
+}
 
 struct Job {
   enum Kind : uint8_t { Tone, Play, Record, Detect } kind;
@@ -93,6 +126,7 @@ void pushResult(const Result& r) {
 }
 
 void writeAll(const int16_t* data, size_t samples) {
+  Io io;
   const uint8_t* p = (const uint8_t*)data;
   size_t left = samples * 2;
   while (left) {
@@ -272,6 +306,25 @@ void runJob(Job& j) {
     }
   }
 }
+void outTask(void*) {
+  static int16_t buf[512];
+  for (;;) {
+    size_t n = xStreamBufferReceive(s_fifo, buf, sizeof(buf), pdMS_TO_TICKS(50));
+    if (!n) continue;
+    s_outBusy = true;
+    writeAll(buf, n / 2);
+    s_outBusy = false;
+    size_t fill = xStreamBufferBytesAvailable(s_fifo);
+    if (fill >= PCM_FIFO / 2) s_fifoPrimed = true;
+    if (s_fifoPrimed && fill < s_minFill) s_minFill = fill;
+  }
+}
+
+// warten, bis alles Gepufferte gespielt ist
+void drain(uint32_t maxMs) {
+  uint32_t t0 = millis();
+  while ((xStreamBufferBytesAvailable(s_fifo) || s_outBusy) && millis() - t0 < maxMs) vTaskDelay(pdMS_TO_TICKS(5));
+}
 }  // namespace
 
 bool begin() {
@@ -283,7 +336,11 @@ bool begin() {
   s_jobs = xQueueCreate(6, sizeof(Job));
   s_results = xQueueCreate(6, sizeof(Result));
   s_dev = xSemaphoreCreateMutex();
+  s_io = xSemaphoreCreateMutex();
   xTaskCreatePinnedToCore(task, "audio", 4096, nullptr, 5, nullptr, 0);
+  uint8_t* mem = (uint8_t*)heap_caps_malloc(PCM_FIFO + 1, MALLOC_CAP_SPIRAM);
+  if (mem) s_fifo = xStreamBufferCreateStatic(PCM_FIFO, 512, mem, &s_fifoCtl);
+  if (s_fifo) xTaskCreatePinnedToCore(outTask, "audio-out", 3072, nullptr, 12, nullptr, 1);
   s_ok = true;
   return true;
 }
@@ -327,42 +384,86 @@ bool record(uint32_t owner, uint32_t ms) {
 // ---- Stream-Wiedergabe (Radio/Podcast) ----
 bool streamAcquire(uint32_t rate, uint32_t waitMs) {
   if (!s_ok || s_preempt) return false;
-  if (!s_streaming) {
+  if (!ownsStream()) {  // gehört (noch) jemand anderem: warten, bis er freigibt
     if (xSemaphoreTake(s_dev, pdMS_TO_TICKS(waitMs)) != pdTRUE) return false;
+    s_streamOwner = xTaskGetCurrentTaskHandle();
     s_streaming = true;
   }
   if (rate != s_rate) {
+    if (s_fifo) drain(1000);  // erst ausspielen, dann umschalten
+    Io io;
+    if (s_fifo) xStreamBufferReset(s_fifo);  // Reste (falls das Ausspielen zu lange dauerte) verwerfen
     s_i2s.end();
+    s_hooked = nullptr;
     if (!s_i2s.begin(I2S_MODE_STD, rate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
       s_i2s.begin(I2S_MODE_STD, AUDIO_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
       s_rate = AUDIO_RATE;
       s_streaming = false;
+      s_streamOwner = nullptr;
       xSemaphoreGive(s_dev);
       return false;
     }
     s_rate = rate;
+  }
+  if (!s_hooked) {  // Messung der Aussetzer (Kanal ist nach jedem begin() neu)
+    if (s_fifo) drain(1000);
+    Io io;
+    hookOvf();
+    s_hooked = s_i2s.txChan();
+    s_ovf = 0;
   }
   amp(true);
   return true;
 }
 
 void streamWrite(const int16_t* pcm, size_t samples) {
-  if (s_streaming) writeAll(pcm, samples);
+  if (!ownsStream()) return;
+  if (!s_fifo) {
+    writeAll(pcm, samples);
+    return;
+  }
+  // blockiert, solange der Puffer voll ist – so bestimmt die Wiedergabe das Tempo
+  const uint8_t* p = (const uint8_t*)pcm;
+  size_t left = samples * 2;
+  while (left) {
+    size_t n = xStreamBufferSend(s_fifo, p, left > 4096 ? 4096 : left, pdMS_TO_TICKS(1000));
+    if (!n) break;
+    p += n;
+    left -= n;
+  }
+}
+
+void streamStats(uint32_t& ovf, uint32_t& minFillMs, bool reset) {
+  ovf = s_ovf;
+  uint32_t mf = s_minFill;
+  minFillMs = mf >= PCM_FIFO ? 0 : (uint32_t)((uint64_t)mf * 500 / s_rate);  // Bytes -> ms (2 Byte/Abtastwert)
+  if (reset) {
+    s_ovf = 0;
+    s_minFill = PCM_FIFO;
+  }
 }
 
 void streamRelease() {
-  if (!s_streaming) return;
+  if (!ownsStream()) return;
+  if (s_fifo) drain(1500);
+  s_fifoPrimed = false;
   {
     static int16_t z[256] = {0};
     for (int i = 0; i < 8; i++) writeAll(z, 256);  // sanft ausklingen, kein Knacken
   }
   amp(false);
-  if (s_rate != AUDIO_RATE) {
-    s_i2s.end();
-    s_i2s.begin(I2S_MODE_STD, AUDIO_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
-    s_rate = AUDIO_RATE;
+  {
+    Io io;
+    if (s_fifo) xStreamBufferReset(s_fifo);
+    if (s_rate != AUDIO_RATE) {
+      s_i2s.end();
+      s_hooked = nullptr;
+      s_i2s.begin(I2S_MODE_STD, AUDIO_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+      s_rate = AUDIO_RATE;
+    }
   }
   s_streaming = false;
+  s_streamOwner = nullptr;
   xSemaphoreGive(s_dev);
 }
 

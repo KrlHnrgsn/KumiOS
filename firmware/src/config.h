@@ -5,7 +5,7 @@
 // ============================================================================
 
 #define KUMIOS_NAME     "KumiOS"
-#define KUMIOS_VERSION  "1.1.0"
+#define KUMIOS_VERSION  "1.2.0"
 
 // ---- Display: ST77922 über QSPI (SPI2/FSPI) --------------------------------
 #define PIN_LCD_CS    10

@@ -1,6 +1,6 @@
 # Installationsanleitung
 
-> Gilt für **KumiOS 1.1.0**. Diese Anleitung wird mit jeder neuen Version angepasst – welche Version du hast,
+> Gilt für **KumiOS 1.2.0**. Diese Anleitung wird mit jeder neuen Version angepasst – welche Version du hast,
 > steht auf dem Gerät unter *Einstellungen → Über KumiOS* und in der Weboberfläche unter *System*.
 > Was sich geändert hat, steht im [CHANGELOG](../CHANGELOG.md).
 

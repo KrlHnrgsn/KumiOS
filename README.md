@@ -20,6 +20,7 @@ Widget-System, in dem jeder eigene Widgets in Lua schreiben kann.
 - **Internetradio und Podcasts** (MP3, Playlists, RSS) mit Sendersuche im Browser; bei Podcasts Liste aller Folgen,
   gespeicherter Fortschritt und Weiterhören an der letzten Stelle.
 - **Spotify-Fernbedienung** mit Playlists und Titellisten (Wiedergabe über Spotify Connect, Premium nötig).
+- **AirPlay-Lautsprecher:** Ton von iPhone, iPad und Mac (z. B. Spotify, Musik) direkt über den Kumiki-Lautsprecher.
 - **Kontrollzentrum**, Hell/Dunkel/Automatisch, freie Akzentfarbe, Nachtmodus, „Bewegung reduzieren“.
 - **Automatische Lautsprecher-Erkennung**: Widgets, die einen Lautsprecher brauchen, erscheinen nur mit Lautsprecher.
 - **Weboberfläche** unter `http://kumios.local` mit Live-Bildschirm, Widget-Verwaltung, Einstellungen, Firmware-Update
@@ -102,7 +103,7 @@ docs/                               Dokumentation
 
 Arduino-ESP32 4.0 (ESP-IDF 6.1) über PlatformIO/pioarduino · eigener ST77922-QSPI-Treiber mit DMA und Framebuffer im
 PSRAM · Grafik mit Kantenglättung, Inter-Schrift und Material-Symbolen · Lua 5.4 pro Widget in eigener Sandbox ·
-Helix-MP3-Decoder · 2 × 4 MB App-Partitionen (OTA) und ~7,9 MB LittleFS. Details: [SYSTEM.md](docs/SYSTEM.md).
+Helix-MP3-Decoder · AirPlay-Empfänger (RAOP) mit eigenem ALAC-Decoder · 2 × 4 MB App-Partitionen (OTA) und ~7,9 MB LittleFS. Details: [SYSTEM.md](docs/SYSTEM.md).
 
 ## Lizenz
 

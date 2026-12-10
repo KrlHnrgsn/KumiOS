@@ -43,4 +43,6 @@ bool streamAcquire(uint32_t rate, uint32_t waitMs = 50);
 void streamWrite(const int16_t* pcm, size_t samples);
 void streamRelease();
 bool streamPreempted();
+// Messwerte der Wiedergabe: Aussetzer (I2S-DMA leergelaufen) und kleinster Füllstand des Stream-Puffers in ms
+void streamStats(uint32_t& ovf, uint32_t& minFillMs, bool reset);
 }  // namespace audio

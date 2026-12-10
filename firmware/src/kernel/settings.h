@@ -28,6 +28,7 @@ struct Settings {
   String faceWidgets;                         // Widgets unter den Augen (max. 2, kommagetrennt)
   bool faceClock = true;                      // Uhrzeit unter den Augen
   bool reduceMotion = false;                  // Bewegung reduzieren (keine Animationen/Effekte)
+  bool airplay = true;                        // als AirPlay-Lautsprecher erreichbar
   uint8_t speaker = 0;                        // Lautsprecher: 0 = automatisch erkennen, 1 = vorhanden, 2 = keiner
   uint8_t setupDone = 0;
 

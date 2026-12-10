@@ -12,13 +12,16 @@ local rt = kumiki.load("rt", nil)          -- Refresh-Token
 local at, atBis = nil, 0                   -- Access-Token und Ablauf (millis)
 local verifier = kumiki.load("ver", nil)   -- PKCE
 local stateTok = kumiki.load("st", nil)
-local geraet = kumiki.load("dev", nil)     -- zuletzt benutztes Gerät { id, name }
+local geraet = kumiki.load("dev", nil)     -- Ausgabegerät { id, name, fest = vom Nutzer gewählt }
+local seiteW, seiteH = 284, 274            -- Größe aus dem letzten on_draw() (ui.width() gibt es nur beim Zeichnen)
 
 local meldung = nil                        -- Fehler- oder Hinweistext
 local jetzt = nil                          -- { titel, kuenstler, spielt, pos, dur, seit, geraet, kontext }
 local playlists, plWeiter, plLaedt = {}, 0, false
 local liste = nil                          -- geöffnete Playlist { id, name, titel = {…}, weiter, laedt }
-local ansicht = "jetzt"                    -- "jetzt", "playlists", "titel"
+local ansicht = "jetzt"                    -- "jetzt", "playlists", "titel", "geraete"
+local geraeteListe, geraeteLaedt = {}, false
+local laut, lautGeht, lautBis = nil, true, 0  -- Lautstärke des Spotify-Geräts (0–100), steuerbar?, eigene Änderung gilt bis
 local oben = 1
 local offen = false
 local abfragenUm = 0                       -- nächstes Abfragen von /me/player (millis)
@@ -171,6 +174,29 @@ local function befehl(m, pfad)
   api("befehl", m, pfad)
 end
 
+-- Lautstärke des Geräts, auf dem Spotify spielt (mehrere Tipps hintereinander ergeben eine Anfrage)
+local function setzeLaut(v)
+  v = math.max(0, math.min(100, math.floor(v + 0.5)))
+  laut, lautBis = v, kumiki.millis() + 4000
+  local pfad = "/me/player/volume?volume_percent=" .. v
+  for _, q in ipairs(schlange) do
+    if q.art == "laut" then
+      q.pfad = pfad
+      return
+    end
+  end
+  api("laut", "PUT", pfad)
+end
+
+local function ladeGeraete()
+  if geraeteLaedt then return end
+  geraeteLaedt = true
+  api("geraeteliste", "GET", "/me/player/devices")
+end
+
+local knopfSpielt = nil   -- Zustand, den der mittlere Knopf gerade zeigt
+local knoepfe             -- weiter unten definiert
+
 -- ---------------------------------------------------------------- Antworten
 local function fehlerText(status, body)
   local j = body and body ~= "" and kumiki.json(body)
@@ -178,6 +204,9 @@ local function fehlerText(status, body)
   local grund = type(e) == "table" and (e.reason or e.message) or nil
   if grund == "PREMIUM_REQUIRED" or (status == 403 and txt(grund):find("Premium")) then
     return "Dafür braucht es Spotify Premium."
+  elseif grund == "VOLUME_CONTROL_DISALLOW" then
+    lautGeht = false
+    return "Dieses Gerät lässt seine Lautstärke nicht fernsteuern (z. B. iPhone) – bitte am Gerät einstellen."
   elseif grund == "NO_ACTIVE_DEVICE" then
     return "Kein aktives Gerät – öffne Spotify auf dem Handy oder Computer."
   elseif status == 429 then
@@ -291,12 +320,24 @@ function on_http(status, body, err)
       end
     end
     if wahl then
-      geraet = { id = wahl.id, name = txt(wahl.name) }
+      geraet = { id = wahl.id, name = txt(wahl.name), fest = geraet and geraet.fest and geraet.id == wahl.id or nil }
       kumiki.save("dev", geraet)
       local d = r.danach
       api("spielen", "PUT", "/me/player/play?device_id=" .. kumiki.urlencode(wahl.id), d.nachricht, { nachricht = d.nachricht, mitGeraet = true })
     else
       meldung = "Kein Spotify-Gerät gefunden – öffne Spotify auf dem Handy oder Computer und versuche es noch einmal."
+    end
+  elseif r.art == "geraeteliste" then
+    geraeteLaedt = false
+    geraeteListe = {}
+    local j = kumiki.json(body)
+    if type(j) == "table" and type(j.devices) == "table" then
+      for _, d in ipairs(j.devices) do
+        if type(d) == "table" and d.id then
+          geraeteListe[#geraeteListe + 1] = { id = d.id, name = txt(d.name), typ = txt(d.type), aktiv = d.is_active == true,
+            gesperrt = d.is_restricted == true, vol = tonumber(d.volume_percent) }
+        end
+      end
     end
   elseif r.art == "jetzt" then
     if status == 204 or body == "" then
@@ -309,8 +350,12 @@ function on_http(status, body, err)
           pos = tonumber(j.progress_ms) or 0, dur = tonumber(t.duration_ms) or 0, seit = kumiki.millis(),
           geraet = type(j.device) == "table" and txt(j.device.name) or "",
           kontext = type(j.context) == "table" and txt(j.context.uri) or "" }
+        if type(j.device) == "table" and kumiki.millis() > lautBis then
+          laut = tonumber(j.device.volume_percent)
+          lautGeht = j.device.supports_volume ~= false
+        end
         if type(j.device) == "table" and j.device.id and not j.device.is_restricted then
-          if not geraet or geraet.id ~= j.device.id then
+          if not geraet or (not geraet.fest and geraet.id ~= j.device.id) then
             geraet = { id = j.device.id, name = txt(j.device.name) }
             kumiki.save("dev", geraet)
           end
@@ -323,11 +368,15 @@ function on_http(status, body, err)
     abfragen(700)   -- Spotify braucht einen Moment, bis der neue Stand abrufbar ist
   end
   senden()
+  -- Abspielen/Pause-Knopf an den echten Zustand anpassen
+  local spielt = jetzt and jetzt.spielt or false
+  if spielt ~= knopfSpielt then knoepfe() end
   kumiki.redraw()
 end
 
 -- ---------------------------------------------------------------- Bedienung
-local function knoepfe()
+function knoepfe()
+  knopfSpielt = jetzt and jetzt.spielt or false
   if not rt then
     kumiki.buttons({})
   elseif ansicht ~= "jetzt" then
@@ -353,9 +402,9 @@ end
 
 local function nachVorn(d)
   oben = math.max(1, oben + d)
-  local n = ansicht == "playlists" and #playlists or (liste and #liste.titel or 0)
+  local n = ansicht == "playlists" and #playlists or (ansicht == "geraete" and #geraeteListe) or (liste and #liste.titel or 0)
   -- beim Blättern ans Ende rechtzeitig weiterladen
-  if oben + 6 >= n then
+  if ansicht ~= "geraete" and oben + 6 >= n then
     if ansicht == "playlists" then ladePlaylists() else ladeTitel() end
   end
 end
@@ -476,18 +525,47 @@ end
 function on_touch(x, y, art)
   if not rt then return end
   if ansicht == "jetzt" then
-    if art == "tap" then
+    if art ~= "tap" then return end
+    local w, h = seiteW, seiteH
+    if y >= h - 52 then
+      -- Lautstärke-Leiste
+      if not lautGeht then
+        meldung = "Dieses Gerät lässt seine Lautstärke nicht fernsteuern (z. B. iPhone) – bitte am Gerät einstellen."
+      else
+        local v = laut or 50
+        if x < 52 then v = v - 10
+        elseif x > w - 52 then v = v + 10
+        else v = (x - 52) / (w - 104) * 100 end
+        setzeLaut(v)
+      end
+    elseif y < 60 and x < w - 40 then
+      -- Gerät wählen, auf dem der Ton kommt
+      ansicht, oben, meldung = "geraete", 1, nil
+      ladeGeraete()
+    else
       ansicht, oben, meldung = "playlists", 1, nil
       if #playlists == 0 then ladePlaylists() end
-      aktualisieren()
     end
+    aktualisieren()
     return
   end
   if art == "up" then nachVorn(3)
   elseif art == "down" then nachVorn(-3)
   elseif art == "tap" and y >= 30 then
     local i = oben + (y - 30) // ZEILE
-    if ansicht == "playlists" then
+    if ansicht == "geraete" then
+      local d = geraeteListe[i]
+      if d and d.gesperrt then
+        meldung = "„" .. d.name .. "“ lässt sich von Spotify-Apps nicht steuern."
+      elseif d then
+        geraet = { id = d.id, name = d.name, fest = true }  -- gewählt: dorthin spielen, auch wenn Spotify woanders hin will
+        kumiki.save("dev", geraet)
+        if jetzt then jetzt.geraet = d.name end
+        laut, lautBis = d.vol, kumiki.millis() + 4000
+        api("wechsel", "PUT", "/me/player", kumiki.encode({ device_ids = { d.id }, play = true }))
+        ansicht = "jetzt"
+      end
+    elseif ansicht == "playlists" then
       local p = playlists[i]
       if p then
         liste = { id = p.id, name = p.name, titel = {}, weiter = 0, laedt = false, pos = 0 }
@@ -535,14 +613,15 @@ local function zeile(y, w, icon, farbe, titel, unter, hervor)
 end
 
 local function zeichneListe(w, h)
-  local eintraege = ansicht == "playlists" and playlists or (liste and liste.titel or {})
-  local kopf = ansicht == "playlists" and "Deine Playlists" or (liste and liste.name or "")
-  ui.icon(ansicht == "playlists" and "library_music" or "queue_music", 12, 12, 24, "accent")
+  local eintraege = ansicht == "playlists" and playlists or (ansicht == "geraete" and geraeteListe) or (liste and liste.titel or {})
+  local kopf = ansicht == "playlists" and "Deine Playlists" or (ansicht == "geraete" and "Ton abspielen auf …") or (liste and liste.name or "")
+  ui.icon(ansicht == "playlists" and "library_music" or (ansicht == "geraete" and "devices") or "queue_music", 12, 12, 24, "accent")
   local n = #eintraege
-  local laedt = (ansicht == "playlists" and plLaedt) or (ansicht == "titel" and liste and liste.laedt)
+  local laedt = (ansicht == "playlists" and plLaedt) or (ansicht == "titel" and liste and liste.laedt) or (ansicht == "geraete" and geraeteLaedt)
   if n == 0 then
     ui.textbox(30, 2, w - 30, kopf, "sb", "text", "left", 1)
-    ui.textbox(10, h / 2 - 20, w - 20, laedt and "Lade …" or (meldung or "Keine Einträge"), "s", laedt and "muted" or "bad", "center", 4)
+    local leer = ansicht == "geraete" and "Kein Gerät gefunden. Öffne Spotify auf dem Handy, Computer oder Lautsprecher – dann erscheint es hier." or "Keine Einträge"
+    ui.textbox(10, h / 2 - 30, w - 20, laedt and "Lade …" or (meldung or leer), "s", laedt and "muted" or "bad", "center", 5)
     return
   end
   local sichtbar = math.max(1, (h - 30) // ZEILE)
@@ -555,7 +634,11 @@ local function zeichneListe(w, h)
   local y = 30
   for i = oben, math.min(n, oben + sichtbar - 1) do
     local e = eintraege[i]
-    if ansicht == "playlists" then
+    if ansicht == "geraete" then
+      local unter = e.aktiv and "spielt hier" or (e.gesperrt and "nicht steuerbar" or "antippen, um hier zu spielen")
+      if e.vol then unter = unter .. " · " .. e.vol .. " %" end
+      zeile(y, w, e.typ == "Smartphone" and "smartphone" or "devices", e.aktiv and "accent" or "muted", e.name, unter, e.aktiv)
+    elseif ansicht == "playlists" then
       local unter = e.anzahl and (e.anzahl .. " Titel") or ""
       if e.von ~= "" then unter = unter .. (unter ~= "" and " · " or "") .. e.von end
       zeile(y, w, "queue_music", "accent", e.name, unter, false)
@@ -573,8 +656,10 @@ local function zeichneListe(w, h)
   end
 end
 
+
 function on_draw()
   local w, h = ui.width(), ui.height()
+  seiteW, seiteH = w, h
   if not rt then
     zeichneAnmeldung(w, h)
     return
@@ -586,29 +671,48 @@ function on_draw()
   local spielt = jetzt and jetzt.spielt
   ui.circle(28, 28, 28, spielt and "accent" or "surface2")
   ui.icon(spielt and "music_note" or "headphones", 28, 28, 32, spielt and "onaccent" or "accent")
-  ui.textbox(70, 4, w - 104, "Spotify", "sb", "text", "left", 1)
+  ui.textbox(70, 4, w - 110, "Spotify", "sb", "text", "left", 1)
+  -- Gerät, auf dem der Ton kommt (antippen zum Wechseln)
   local wo = (jetzt and jetzt.geraet ~= "" and jetzt.geraet) or (geraet and geraet.name) or nil
-  ui.textbox(70, 32, w - 104, wo and ("auf " .. wo) or "kein Gerät aktiv", "xs", "muted", "left", 1)
+  ui.icon("devices", 80, 40, 24, "accent")
+  ui.textbox(96, 32, w - 136, wo and ("Ton: " .. wo) or "Gerät wählen", "xs", "accent", "left", 1)
   ui.circle(w - 16, 22, 16, "surface2")
   ui.icon("library_music", w - 16, 22, 24, "accent")
 
   if jetzt and jetzt.titel ~= "" then
     local th = ui.textbox(0, 74, w, jetzt.titel, "m", "text", "left", 2)
-    ui.textbox(0, 74 + th + 4, w, jetzt.kuenstler, "s", "muted", "left", 2)
-    if jetzt.dur > 0 then
-      local pos = jetzt.pos + (jetzt.spielt and (kumiki.millis() - jetzt.seit) or 0)
-      pos = math.min(pos, jetzt.dur)
-      local y = h - 46
-      ui.bar(0, y, w, 8, pos / jetzt.dur, jetzt.spielt and "accent" or "muted")
-      ui.text(0, y + 14, zeit(pos), "xs", "muted")
-      ui.text(w, y + 14, (jetzt.spielt and "" or "Pausiert · ") .. zeit(jetzt.dur), "xs", "muted", "right")
+    ui.textbox(0, 74 + th + 4, w, jetzt.kuenstler, "s", "muted", "left", 1)
+  else
+    ui.textbox(0, 74, w, "Gerade läuft nichts. Tippe auf die Seite, um eine Playlist zu wählen.", "s", "muted", "left", 3)
+  end
+
+  -- Fortschritt bzw. Hinweis
+  local y = h - 100
+  if meldung then
+    ui.rect(0, y - 8, w, 50, "surface2", 12)
+    ui.textbox(8, y - 4, w - 16, meldung, "xs", "bad", "left", 3)
+  elseif jetzt and jetzt.dur > 0 then
+    local pos = jetzt.pos + (jetzt.spielt and (kumiki.millis() - jetzt.seit) or 0)
+    pos = math.min(pos, jetzt.dur)
+    ui.bar(0, y, w, 8, pos / jetzt.dur, jetzt.spielt and "accent" or "muted")
+    ui.text(0, y + 14, zeit(pos), "xs", "muted")
+    ui.text(w, y + 14, (jetzt.spielt and "" or "Pausiert · ") .. zeit(jetzt.dur), "xs", "muted", "right")
+  end
+
+  -- Lautstärke des Spotify-Geräts
+  local vy = h - 44
+  ui.rect(0, vy, w, 44, "surface", 22)
+  if lautGeht then
+    ui.icon("remove", 26, vy + 22, 24, "text")
+    ui.icon("add", w - 26, vy + 22, 24, "text")
+    if laut then
+      ui.bar(52, vy + 18, w - 104, 8, laut / 100, laut > 0 and "accent" or "muted")
+    else
+      ui.text(w / 2, vy + 13, "Lautstärke", "xs", "muted", "center")
     end
   else
-    ui.textbox(0, 74, w, "Gerade läuft nichts. Tippe auf die Seite, um eine Playlist zu wählen.", "m", "muted", "left", 4)
-  end
-  if meldung then
-    ui.rect(0, h - 104, w, 50, "surface2", 12)
-    ui.textbox(8, h - 100, w - 16, meldung, "xs", "bad", "left", 3)
+    ui.icon("volume_up", 26, vy + 22, 24, "muted")
+    ui.textbox(48, vy + 5, w - 56, "Lautstärke am Gerät einstellen", "xs", "muted", "left", 2)
   end
 end
 
