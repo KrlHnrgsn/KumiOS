@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Arbeitszeit</title>
+<style>
+:root{--bg:#0B0D12;--panel:#151922;--panel2:#1D2330;--text:#EEF1F7;--muted:#8D96A8;--line:#262D3B;--acc:#99DECA;--onacc:#0B0D12;--bad:#FF8A8A}
+@media (prefers-color-scheme: light){:root{--bg:#F5F6FA;--panel:#FFFFFF;--panel2:#EEF0F5;--text:#141821;--muted:#5D6678;--line:#E1E5EE;--acc:#047857;--onacc:#FFFFFF;--bad:#C0392B}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:22px 16px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:0}
+.sub{color:var(--muted);margin:2px 0 16px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.sum div{background:var(--panel);border-radius:14px;padding:10px 12px}
+.sum b{display:block;font-size:20px}.sum span{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.r,th.r{text-align:right}
+tr.tag td{border-bottom:none;padding-bottom:2px}
+tr.tot td{font-weight:700;border-bottom:none}
+.wt{color:var(--muted);font-size:13px}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0}
+.btn{appearance:none;border:0;border-radius:14px;padding:13px 8px;background:var(--panel2);color:var(--text);font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--onacc)}
+.note{color:var(--muted);font-size:13px}
+.err{background:var(--panel);border-radius:14px;padding:16px;color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+textarea{width:100%;min-height:160px;margin-top:10px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="toast"></div>
+<script>
+// Daten kommen nur aus dem #-Teil des Links (wird nie an einen Server geschickt):
+// #1.<Paket>.<Teil>.<Teile>.<Sitzungen>[.<E-Mail-Empfänger>]
+// Sitzung = 13 Zeichen Basis 64: Tag seit 1.1.2020 (3) · Beginn-Minute (2) · Ende-Minute (2) · Arbeit s (3) · Pause s (3)
+const A = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+const WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+const $ = s => document.querySelector(s);
+const dec = s => [...s].reduce((n, c) => n * 64 + Math.max(0, A.indexOf(c)), 0);
+const two = n => String(n).padStart(2, "0");
+const hm = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ":" + two(Math.floor(s % 3600 / 60)); };
+const uhr = m => two(Math.floor(m / 60)) + ":" + two(m % 60);
+const tag = nr => new Date(2020, 0, 1 + nr);
+const dmy = d => two(d.getDate()) + "." + two(d.getMonth() + 1) + "." + d.getFullYear();
+const dm = d => two(d.getDate()) + "." + two(d.getMonth() + 1) + ".";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 1800); }
+
+function lesen() {
+  const p = location.hash.slice(1).split(".");
+  if (p[0] !== "1" || p.length < 5 || p[4].length % 13 || /[^0-9A-Za-z_-]/.test(p[4])) throw new Error("Dieser Link enthält keine gültigen Arbeitszeiten. Bitte den QR-Code am Kumiki erneut scannen.");
+  const r = { paket: +p[1], teil: +p[2], teile: +p[3], mail: p.length > 5 ? decodeURIComponent(p.slice(5).join(".")) : "", tage: [] };
+  for (let o = 0; o < p[4].length; o += 13) {
+    const s = p[4].slice(o, o + 13);
+    const nr = dec(s.slice(0, 3)), b = dec(s.slice(3, 5)), e = dec(s.slice(5, 7)), a = dec(s.slice(7, 10)), pz = dec(s.slice(10, 13));
+    let t = r.tage[r.tage.length - 1];
+    if (!t || t.nr !== nr) { t = { nr, d: tag(nr), a: 0, p: 0, sp: [] }; r.tage.push(t); }
+    t.a += a; t.p += pz;
+    const l = t.sp[t.sp.length - 1];
+    if (b !== 4095 && l && l.b !== null && Math.abs(l.e - b) <= 1) { l.e = e; l.a += a; l.p += pz; }   // nahtlos fortgesetzt
+    else t.sp.push({ b: b === 4095 ? null : b, e: b === 4095 ? null : e, a, p: pz });
+  }
+  r.a = r.tage.reduce((s, t) => s + t.a, 0);
+  r.p = r.tage.reduce((s, t) => s + t.p, 0);
+  return r;
+}
+
+function zeitraum(r, jahr) {
+  if (!r.tage.length) return "";
+  const a = r.tage[0].d, b = r.tage[r.tage.length - 1].d;
+  if (a.getTime() === b.getTime()) return dmy(a);
+  return (jahr ? dmy(a) : dm(a)) + " – " + dmy(b);
+}
+
+function alsText(r) {
+  const z = [`Arbeitszeit Paket ${r.paket}${r.teile > 1 ? ` (Teil ${r.teil}/${r.teile})` : ""}: ${zeitraum(r, true)}`, ""];
+  for (const t of r.tage) {
+    const sp = t.sp.filter(s => s.b !== null).map(s => uhr(s.b) + "–" + uhr(s.e));
+    z.push(`${WT[t.d.getDay()]} ${dm(t.d)}${sp.length ? " " + sp.join(", ") : ""} = ${hm(t.a)} h${t.p >= 60 ? ` (Pause ${hm(t.p)})` : ""}`);
+  }
+  z.push("", `Summe: ${hm(r.a)} h an ${r.tage.length} ${r.tage.length === 1 ? "Tag" : "Tagen"}${r.p >= 60 ? `, Pausen ${hm(r.p)} h` : ""}`);
+  return z.join("\n");
+}
+
+function alsCsv(r) {
+  // Semikolon + Komma als Dezimaltrennzeichen: öffnet sich in deutschem Excel/Numbers direkt richtig
+  const z = ["Datum;Wochentag;Beginn;Ende;Arbeit (h:mm);Pause (h:mm);Arbeit (Stunden)"];
+  for (const t of r.tage) for (const s of t.sp)
+    z.push([dmy(t.d), WT[t.d.getDay()], s.b === null ? "" : uhr(s.b), s.e === null ? "" : uhr(s.e), hm(s.a), hm(s.p), (s.a / 3600).toFixed(2).replace(".", ",")].join(";"));
+  z.push(["Summe", "", "", "", hm(r.a), hm(r.p), (r.a / 3600).toFixed(2).replace(".", ",")].join(";"));
+  return "﻿" + z.join("\r\n") + "\r\n";
+}
+
+function kopieren(text) {
+  const fertig = () => toast("Kopiert");
+  if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(fertig, () => altKopieren(text)); return; }
+  altKopieren(text);
+}
+function altKopieren(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  ta.remove();
+  if (ok) { toast("Kopiert"); return; }
+  // letzter Ausweg: Text zum Markieren anzeigen
+  if (!$("#manuell")) $("#app").insertAdjacentHTML("beforeend", `<textarea id="manuell" readonly></textarea>`);
+  $("#manuell").value = text; $("#manuell").focus(); $("#manuell").select();
+  toast("Bitte markieren und kopieren");
+}
+
+function herunterladen(r) {
+  const blob = new Blob([alsCsv(r)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `Arbeitszeit-Paket-${r.paket}${r.teile > 1 ? "-Teil-" + r.teil : ""}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function zeigen() {
+  let r;
+  try { r = lesen(); }
+  catch (e) { $("#app").innerHTML = `<h1>Arbeitszeit</h1><p class="sub">KumiOS</p><div class="err">${esc(e.message)}</div>`; return; }
+  const betreff = `Arbeitszeit Paket ${r.paket}${r.teile > 1 ? ` Teil ${r.teil}/${r.teile}` : ""} (${zeitraum(r, true)})`;
+  const mail = `mailto:${encodeURIComponent(r.mail).replace(/%40/g, "@")}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(alsText(r))}`;
+  let rows = "";
+  for (const t of r.tage) {
+    t.sp.forEach((s, i) => {
+      rows += `<tr${i < t.sp.length - 1 ? ' class="tag"' : ""}><td>${i === 0 ? `<span class="wt">${WT[t.d.getDay()]}</span> ${dm(t.d)}` : ""}</td>` +
+        `<td>${s.b === null ? "–" : uhr(s.b) + "–" + uhr(s.e)}</td><td class="r">${hm(s.a)}</td><td class="r">${s.p >= 60 ? hm(s.p) : "–"}</td></tr>`;
+    });
+  }
+  rows += `<tr class="tot"><td>Summe</td><td></td><td class="r">${hm(r.a)}</td><td class="r">${hm(r.p)}</td></tr>`;
+  document.title = `Arbeitszeit Paket ${r.paket}`;
+  $("#app").innerHTML =
+    `<h1>Arbeitszeit · Paket ${r.paket}</h1><p class="sub">${zeitraum(r, true)}${r.teile > 1 ? ` · Teil ${r.teil} von ${r.teile}` : ""}</p>` +
+    `<div class="sum"><div><b>${hm(r.a)} h</b><span>Arbeit</span></div><div><b>${hm(r.p)} h</b><span>Pausen</span></div><div><b>${r.tage.length}</b><span>${r.tage.length === 1 ? "Tag" : "Tage"}</span></div></div>` +
+    `<table><thead><tr><th>Tag</th><th>Zeit</th><th class="r">Arbeit</th><th class="r">Pause</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `<div class="btns"><button class="btn pri" id="copy">Kopieren</button><a class="btn" href="${esc(mail)}">E-Mail</a><button class="btn" id="csv">Excel</button></div>` +
+    `<p class="note">„Excel“ lädt eine Tabelle (CSV) für Excel, Numbers oder Google Sheets.` +
+    (r.teile > 1 ? ` Dieses Paket ist auf ${r.teile} QR-Codes verteilt – die anderen Teile einzeln scannen.` : "") +
+    ` Die Zeiten stehen nur in diesem Link; die Seite speichert und sendet nichts.</p>`;
+  $("#copy").onclick = () => kopieren(alsText(r));
+  $("#csv").onclick = () => herunterladen(r);
+}
+window.addEventListener("hashchange", zeigen);
+zeigen();
+</script>
+</body>
+</html>

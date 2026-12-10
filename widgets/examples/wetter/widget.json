@@ -1,0 +1,18 @@
+{
+  "schema": 2,
+  "id": "kumios.wetter",
+  "name": "Wetter",
+  "version": "2.1.0",
+  "theme": "system",
+  "icon": "partly_cloudy_day",
+  "accent": "#F7C78B",
+  "lightAccent": "#B45309",
+  "subtitle": "Daten: Open-Meteo · Antippen lädt neu",
+  "entry": "main.lua",
+  "display": { "source": "script" },
+  "permissions": { "hosts": ["geocoding-api.open-meteo.com", "api.open-meteo.com"] },
+  "settings": [
+    { "key": "city", "label": "Ort oder PLZ", "type": "text", "default": "Berlin" },
+    { "key": "unit", "label": "Temperatur", "type": "select", "options": ["Celsius", "Fahrenheit"] }
+  ]
+}

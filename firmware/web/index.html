@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>KumiOS</title>
+<style>
+:root{--bg:#0b0c10;--panel:#15171d;--panel2:#1d2028;--line:#2a2e39;--text:#f2f4f8;--muted:#9aa3b4;--faint:#5d6578;--acc:#7aa2ff;--onacc:#0c0e12;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;--r:18px;--shadow:0 10px 30px rgba(0,0,0,.35)}
+@media (prefers-color-scheme:light){:root{--bg:#f3f4f8;--panel:#fff;--panel2:#eceef3;--line:#dde0e7;--text:#12151c;--muted:#5c6373;--faint:#a0a6b2;--shadow:0 10px 30px rgba(20,25,40,.08)}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--acc)}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:12px 20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
+.eyes{width:34px;height:34px;border-radius:11px;background:var(--panel2);display:flex;align-items:center;justify-content:center;gap:4px}
+.eyes i{width:7px;height:12px;border-radius:4px;background:var(--acc);display:block;animation:blink 5s infinite}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+.status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}.dot.on{background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 20%,transparent)}
+nav{max-width:1120px;margin:0 auto;display:flex;gap:4px;padding:0 14px 10px;overflow-x:auto;scrollbar-width:none}
+nav button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;color:var(--muted);font-weight:600;font-size:14px;white-space:nowrap}
+nav button.on{background:var(--panel2);color:var(--text)}
+main{max-width:1120px;margin:0 auto;padding:22px 20px 80px}
+h1{font-size:28px;letter-spacing:-.02em;margin:4px 0 4px}h2{font-size:18px;margin:0 0 12px;letter-spacing:-.01em}h3{font-size:15px;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 22px}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.g3{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:14px}.kv span:nth-child(odd){color:var(--muted)}.kv span:nth-child(even){text-align:right;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;background:var(--panel2);color:var(--text);font-weight:600;font-size:14px;transition:transform .08s,filter .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.12)}.btn:active{transform:scale(.97)}.btn.pri{background:var(--acc);color:var(--onacc)}.btn.danger{color:var(--bad)}.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:10px}
+.lst .lr{display:grid;gap:6px;margin-bottom:6px;align-items:center}.lst .lh{font-size:12px;color:var(--muted);margin-bottom:4px}.lst .x{all:unset;cursor:pointer;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--muted)}.lst .x:hover{background:var(--panel2);color:var(--bad)}
+.srch{display:flex;gap:6px;margin-bottom:8px}.srch input{flex:1}
+.sres{display:flex;flex-direction:column;gap:4px;margin-bottom:12px;max-height:320px;overflow:auto}.sres:empty{display:none}
+.sres .it{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--panel2)}.sres .it .t{flex:1;min-width:0}
+.sres .it b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.sres .it span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sres .ic{font-size:18px;width:24px;text-align:center}.sres .hd{font-size:12px;color:var(--muted);margin:6px 2px 2px}.btn[disabled]{opacity:.45;pointer-events:none}
+input,select,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+input[type=range]{padding:0;height:6px;appearance:none;background:var(--panel2);border:none;border-radius:6px}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.sw{position:relative;width:46px;height:28px;flex:none}.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;background:var(--panel2);border-radius:999px;transition:.2s;cursor:pointer;border:1px solid var(--line)}.sw span:after{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:var(--muted);transition:.2s}.sw input:checked+span{background:var(--acc)}.sw input:checked+span:after{transform:translateX(18px);background:var(--onacc)}
+.seg{display:flex;background:var(--panel2);border-radius:12px;padding:3px;gap:3px}.seg button{all:unset;flex:1;text-align:center;padding:7px 10px;border-radius:9px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}.seg button.on{background:var(--acc);color:var(--onacc)}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}.swatches button{all:unset;width:30px;height:30px;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,0,0,.1)}.swatches button.on{outline:2px solid var(--text);outline-offset:3px}
+.screen{display:flex;justify-content:center;padding:10px}
+.phone{background:#000;border-radius:30px;padding:12px;box-shadow:var(--shadow);border:1px solid var(--line);position:relative}
+.phone img{display:block;width:240px;height:360px;border-radius:18px;image-rendering:auto;background:#0b0c10;cursor:zoom-in}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:12px}.chip{all:unset;cursor:pointer;padding:5px 11px;border-radius:999px;background:var(--panel2);font-size:12px;font-weight:600;color:var(--muted)}.chip:hover{color:var(--text)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.badge.on{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}.badge.warn{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}.badge.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.av{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
+.wcard{display:flex;flex-direction:column;gap:12px}
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:26px;text-align:center;color:var(--muted);transition:.15s;cursor:pointer}
+.drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent);color:var(--text)}
+.ex{display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--panel2)}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}@media(max-width:900px){.editor{grid-template-columns:1fr}}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{all:unset;cursor:pointer;padding:6px 12px;border-radius:10px;font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}.tabs button.on{background:var(--panel2);color:var(--text)}
+textarea.code{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:480px;resize:vertical;tab-size:2;white-space:pre;background:var(--panel2)}
+.log{font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--panel2);border-radius:12px;padding:10px;height:220px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
+.log .e{color:var(--bad)}
+.msg{padding:10px 14px;border-radius:12px;font-size:14px;margin-top:12px;display:none}.msg.show{display:block}.msg.ok{background:color-mix(in srgb,var(--good) 14%,transparent);color:var(--good)}.msg.err{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad);white-space:pre-wrap}
+.net{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;cursor:pointer}.net:hover,.net.on{background:var(--panel2)}
+.bars{display:flex;gap:2px;align-items:flex-end;height:14px}.bars i{width:4px;background:var(--faint);border-radius:2px}.bars i.on{background:var(--acc)}
+dialog{border:none;border-radius:24px;background:var(--panel);color:var(--text);padding:0;width:min(560px,94vw);max-height:88vh;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+.dh{display:flex;align-items:center;gap:12px;padding:20px 20px 0}.db{padding:4px 20px 20px;overflow:auto;max-height:calc(88vh - 90px)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;background:#2a2e3a;color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;font-size:14px;transition:.25s;z-index:50;box-shadow:var(--shadow);pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+details.ref summary{cursor:pointer;font-weight:700}details.ref code{font-size:12.5px}
+.ref table{width:100%;border-collapse:collapse;font-size:13px}.ref td{border-top:1px solid var(--line);padding:6px 4px;vertical-align:top}.ref td:first-child{font-family:ui-monospace,Menlo,monospace;white-space:nowrap;color:var(--acc)}
+.hidden{display:none!important}
+.progress{height:8px;background:var(--panel2);border-radius:8px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.empty{color:var(--muted);text-align:center;padding:30px}
+.order{display:flex;flex-direction:column;gap:2px}.order button{all:unset;cursor:pointer;color:var(--faint);font-size:12px;line-height:1}.order button:hover{color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><div class="eyes"><i></i><i></i></div><span>KumiOS</span><span id="devname" style="color:var(--muted);font-weight:500"></span></div>
+    <div class="status"><span class="dot" id="sdot"></span><span id="stext">verbinde …</span></div>
+  </div>
+  <nav id="nav">
+    <button data-p="home" class="on">Übersicht</button>
+    <button data-p="widgets">Widgets</button>
+    <button data-p="studio">Widget-Studio</button>
+    <button data-p="settings">Einstellungen</button>
+    <button data-p="system">System</button>
+  </nav>
+</header>
+
+<main>
+<!-- ===================== Einrichtung ===================== -->
+<section id="p-setup" class="hidden">
+  <h1>Willkommen bei KumiOS 👋</h1>
+  <p class="sub">Verbinde dein Gerät mit deinem WLAN (2,4 GHz). Danach erreichst du diese Seite unter der Adresse, die auf dem Display erscheint.</p>
+  <div class="card" style="max-width:520px">
+    <div class="row between"><h2 style="margin:0">WLAN wählen</h2><button class="btn sm" onclick="scan()">Neu suchen</button></div>
+    <div id="nets" style="margin-top:10px"><div class="empty">Suche Netzwerke …</div></div>
+    <label class="f">Netzwerkname (SSID)</label><input id="ssid" autocomplete="off">
+    <label class="f">Passwort</label><input id="pass" type="password" autocomplete="off">
+    <div class="row" style="margin-top:16px"><button class="btn pri" onclick="connectWifi()">Verbinden</button><button class="btn" onclick="skipSetup()">Ohne WLAN weiter</button></div>
+    <div class="msg" id="wmsg"></div>
+  </div>
+</section>
+
+<!-- ===================== Übersicht ===================== -->
+<section id="p-home">
+  <h1 id="hello">Übersicht</h1>
+  <p class="sub">Dein Kumiki läuft mit KumiOS. Hier siehst du live, was auf dem Display passiert.</p>
+  <div class="grid g2">
+    <div class="card">
+      <div class="screen"><div class="phone"><img id="shot" alt="Live-Bildschirm" onclick="this.requestFullscreen&&this.requestFullscreen()"></div></div>
+      <div class="chips" id="moods"></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card hidden" id="play-card">
+        <div class="row between"><h2 style="margin:0">Wiedergabe</h2><span class="badge on" id="play-state"></span></div>
+        <div id="play-name" style="font-weight:600;margin-top:10px"></div>
+        <div id="play-title" class="sub" style="margin:4px 0 0"></div>
+        <div class="row" style="gap:8px;margin-top:12px">
+          <button class="btn sm" type="button" id="play-toggle" onclick="streamToggle()">Pause</button>
+          <button class="btn sm" type="button" onclick="streamCmd('stop')">Stopp</button>
+          <input type="range" min="0" max="100" id="play-vol" style="flex:1" title="Lautstärke">
+        </div>
+      </div>
+      <div class="card">
+        <h2>Gerät</h2>
+        <div class="kv" id="kv"></div>
+      </div>
+      <div class="card">
+        <h2>Schnelleinstellungen</h2>
+        <label class="f">Helligkeit</label>
+        <input type="range" min="5" max="100" id="q-bright">
+        <label class="f">Design</label>
+        <div class="seg" id="q-theme"><button data-v="dark">Dunkel</button><button data-v="light">Hell</button><button data-v="auto">Auto</button></div>
+        <label class="f">Akzent- und Augenfarbe</label>
+        <div class="swatches" id="q-accent"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Widgets ===================== -->
+<section id="p-widgets" class="hidden">
+  <h1>Widgets</h1>
+  <p class="sub">Widgets sind Seiten auf deinem Display – zum Wischen neben dem Gesicht. Installiere Beispiele, lade ZIP-Pakete hoch (auch aus der Kumiki-Werkstatt) oder schreibe eigene im Widget-Studio.</p>
+  <div class="grid g2" style="margin-bottom:22px">
+    <div class="card">
+      <h2>Installieren</h2>
+      <div class="drop" id="drop">
+        <div style="font-size:28px">⇪</div>
+        <b>Widget-ZIP hierher ziehen</b><br>oder klicken zum Auswählen
+        <input type="file" id="zip" accept=".zip" hidden>
+      </div>
+      <div class="msg" id="imsg"></div>
+    </div>
+    <div class="card">
+      <h2>Beispiele</h2>
+      <div class="grid" id="examples" style="gap:8px;max-height:310px;overflow:auto"></div>
+    </div>
+  </div>
+  <h2>Installiert</h2>
+  <div class="grid g3" id="wlist"></div>
+</section>
+
+<!-- ===================== Studio ===================== -->
+<section id="p-studio" class="hidden">
+  <h1>Widget-Studio</h1>
+  <p class="sub">Schreibe eigene Widgets in Lua. „Auf Gerät installieren“ prüft den Code auf dem Gerät und startet das Widget sofort – Fehler und <code>print()</code>-Ausgaben siehst du rechts im Protokoll.</p>
+  <div class="editor">
+    <div class="card">
+      <div class="row between wrap" style="margin-bottom:10px;gap:8px">
+        <div class="tabs" id="ftabs" style="margin:0"><button data-f="main.lua" class="on">main.lua</button><button data-f="widget.json">widget.json</button></div>
+        <div class="row wrap" style="gap:8px">
+          <select id="tpl" style="width:auto;height:32px;padding:0 10px;font-size:13px"></select>
+          <button class="btn sm" onclick="downloadZip()">ZIP herunterladen</button>
+          <button class="btn sm pri" onclick="studioInstall()">▶ Auf Gerät installieren</button>
+        </div>
+      </div>
+      <textarea class="code" id="code" spellcheck="false"></textarea>
+      <div class="msg" id="smsg"></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card" style="padding:12px"><div class="screen" style="padding:0"><div class="phone" style="padding:8px;border-radius:24px"><img id="shot2" style="width:200px;height:300px;border-radius:14px" alt=""></div></div></div>
+      <div class="card"><div class="row between"><h3>Protokoll</h3><button class="btn sm" onclick="openStudioWidget()">Anzeigen</button></div><div class="log" id="slog">Noch nichts installiert.</div></div>
+    </div>
+  </div>
+  <div class="card ref" style="margin-top:16px">
+    <details><summary>Kurzreferenz (Lua-API)</summary>
+    <p style="color:var(--muted)">Kompatibel mit Kumiki-Widgets (Schema 1 und 2) plus KumiOS-Erweiterungen. Ereignisse sind optionale globale Funktionen.</p>
+    <table>
+      <tr><td>on_start() / on_config()</td><td>Beim Start bzw. nach dem Speichern der Einstellungen</td></tr>
+      <tr><td>on_tick()</td><td>Etwa einmal pro Sekunde (auch im Hintergrund)</td></tr>
+      <tr><td>on_button(i)</td><td>Button i (ab 1) wurde gedrückt</td></tr>
+      <tr><td>on_open()</td><td>Seite wurde auf dem Display geöffnet</td></tr>
+      <tr><td>on_close()</td><td><b>KumiOS:</b> Seite wurde verlassen</td></tr>
+      <tr><td>on_stream(zustand)</td><td><b>KumiOS:</b> Radio/Podcast hat den Zustand gewechselt</td></tr>
+      <tr><td>on_http(status, body, err)</td><td>Antwort auf kumiki.request</td></tr>
+      <tr><td>on_theme(mode)</td><td>Design wechselt ("light"/"dark")</td></tr>
+      <tr><td>on_record(pcm, level, err) / on_play(err)</td><td>Audio fertig</td></tr>
+      <tr><td>on_draw()</td><td><b>KumiOS:</b> eigene Grafik zeichnen mit ui.*</td></tr>
+      <tr><td>on_touch(x, y, art)</td><td><b>KumiOS:</b> Tipp in den Inhaltsbereich</td></tr>
+      <tr><td>kumiki.show(text)</td><td>Großer Text (max. 96 Bytes)</td></tr>
+      <tr><td>kumiki.text(text, größe, seite)</td><td>Langer Text mit Seiten (Größe 1–3), liefert Seitenzahl</td></tr>
+      <tr><td>kumiki.plot({…})</td><td>Liniendiagramm mit bis zu 32 Werten</td></tr>
+      <tr><td>kumiki.card(z1, z2, …)</td><td>Karte mit bis zu 6 Zeilen</td></tr>
+      <tr><td>kumiki.grid(titel, kacheln)</td><td>Kacheln: {farbe, titel, status, kontext, id}</td></tr>
+      <tr><td>kumiki.get(key)</td><td>Einstellungswert (Geheimnisse als {{secret.key}})</td></tr>
+      <tr><td>kumiki.request(m, url, body, headers)</td><td>HTTPS an freigegebene Hosts (max. 32 KiB)</td></tr>
+      <tr><td>kumiki.json(s) / encode(t)</td><td>JSON lesen/schreiben</td></tr>
+      <tr><td>kumiki.urlencode / base64 / unbase64</td><td>Kodierung</td></tr>
+      <tr><td>kumiki.millis() / kumiki.time()</td><td>Laufzeit in ms / Datum &amp; Uhrzeit als Tabelle</td></tr>
+      <tr><td>kumiki.mood(name, sek)</td><td>Gesicht: neugierig, froh, fokussiert, schlaefrig, erstaunt, skeptisch, verspielt</td></tr>
+      <tr><td>kumiki.tone(hz, ms) / play(pcm) / record(ms)</td><td>Audio (Berechtigung nötig)</td></tr>
+      <tr><td>kumiki.stream(url, name)</td><td><b>KumiOS:</b> Radio/Podcast (MP3) abspielen – Adresse muss in den Einstellungen stehen</td></tr>
+      <tr><td>kumiki.stream_pause() / stream_resume() / stream_stop() / stream_info()</td><td><b>KumiOS:</b> Wiedergabe steuern und abfragen</td></tr>
+      <tr><td>kumiki.volume([v])</td><td><b>KumiOS:</b> Lautstärke 0–100 lesen/setzen</td></tr>
+      <tr><td>kumiki.notify(text)</td><td><b>KumiOS:</b> Hinweis auf dem Display</td></tr>
+      <tr><td>kumiki.save(k, v) / load(k, std)</td><td><b>KumiOS:</b> dauerhaft speichern (8 KiB)</td></tr>
+      <tr><td>kumiki.led(r, g, b)</td><td><b>KumiOS:</b> RGB-LED der Platine</td></tr>
+      <tr><td>ui.width() / ui.height()</td><td>Größe der Zeichenfläche (nur in on_draw)</td></tr>
+      <tr><td>ui.rect(x,y,w,h,farbe,radius) / frame</td><td>Rechteck gefüllt / Rahmen</td></tr>
+      <tr><td>ui.circle(x,y,r,farbe) / ring(x,y,r,dicke,farbe,von,bis)</td><td>Kreis / Bogen (Grad, 0 = oben)</td></tr>
+      <tr><td>ui.line(x1,y1,x2,y2,dicke,farbe)</td><td>Linie (geglättet)</td></tr>
+      <tr><td>ui.text(x,y,text,größe,farbe,ausrichtung)</td><td>Größen: xs s sb m l xl num huge; "left"/"center"/"right"</td></tr>
+      <tr><td>ui.textbox(x,y,w,text,größe,farbe,ausr.)</td><td>Umbrechender Text, liefert Höhe</td></tr>
+      <tr><td>ui.icon(name,x,y,größe,farbe)</td><td>Material-Symbol, z. B. "water_drop"</td></tr>
+      <tr><td>ui.bar(x,y,w,h,anteil,farbe)</td><td>Fortschrittsbalken</td></tr>
+      <tr><td>ui.qr(text,cx,cy,größe)</td><td><b>KumiOS:</b> QR-Code (schwarz auf weiß)</td></tr>
+      <tr><td>ui.animate(true)</td><td>on_draw laufend aufrufen (Animationen)</td></tr>
+      <tr><td>Farben</td><td>"accent", "text", "muted", "surface", "surface2", "bg", "good", "warn", "bad", "#RRGGBB" oder ui.rgb(r,g,b)</td></tr>
+    </table>
+    <p style="color:var(--muted)">Manifest-Erweiterungen: <code>"icon": "timer"</code>, bis zu 4 Buttons, Buttons mit <code>"icon"</code>. Ausführliche Doku: <code>docs/WIDGETS.md</code> im Projekt.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ===================== Einstellungen ===================== -->
+<section id="p-settings" class="hidden">
+  <h1>Einstellungen</h1>
+  <p class="sub">Änderungen werden sofort auf dem Gerät übernommen.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Gesicht</h2>
+      <label class="f">Stil</label>
+      <div class="seg" id="f-style" style="flex-wrap:wrap"></div>
+      <label class="f">Automatisch wechseln</label>
+      <div class="seg" id="f-auto"><button data-v="0">Aus</button><button data-v="1">10 Min</button><button data-v="2">Stündlich</button><button data-v="3">Täglich</button></div>
+      <div id="f-setbox"><label class="f">Diese Stile wechseln sich ab</label><div class="row wrap" id="f-set" style="gap:6px 14px"></div></div>
+      <label class="f">Stimmung</label>
+      <select id="f-mood"><option value="auto">Automatik (tags neugierig, nachts schläfrig)</option><option value="neugierig">Neugierig</option><option value="froh">Froh</option><option value="fokussiert">Fokussiert</option><option value="schlaefrig">Schläfrig</option><option value="erstaunt">Erstaunt</option><option value="skeptisch">Skeptisch</option><option value="verspielt">Verspielt</option></select>
+      <label class="f">Unter den Augen</label>
+      <div class="row between"><span>Uhrzeit &amp; Datum</span><label class="sw"><input type="checkbox" id="f-clock"><span></span></label></div>
+      <div id="f-widgets" style="margin-top:8px"></div>
+      <p style="color:var(--muted);font-size:13px;margin:10px 0 0">Bis zu zwei Widgets mit Kachel (z. B. Arbeitszeit) erscheinen unter den Augen.</p>
+    </div>
+    <div class="card">
+      <h2>Gerät & Zeit</h2>
+      <label class="f">Gerätename (Adresse: name.local)</label><input id="s-name" maxlength="32">
+      <label class="f">Zeitzone</label><select id="s-tz"></select>
+      <div class="row between" style="margin-top:14px"><span>24-Stunden-Format</span><label class="sw"><input type="checkbox" id="s-c24"><span></span></label></div>
+      <div class="row between" style="margin-top:10px"><span>Sekunden anzeigen</span><label class="sw"><input type="checkbox" id="s-secs"><span></span></label></div>
+      <div class="row" style="margin-top:16px"><button class="btn pri" onclick="saveDevice()">Speichern</button></div>
+    </div>
+    <div class="card">
+      <h2>Anzeige & Ton</h2>
+      <label class="f">Helligkeit</label><input type="range" min="5" max="100" id="s-bright">
+      <label class="f">Lautstärke</label><input type="range" min="0" max="100" id="s-vol">
+      <div class="row between" style="margin-top:14px"><span>Systemtöne</span><label class="sw"><input type="checkbox" id="s-sounds"><span></span></label></div>
+      <div class="row between" style="margin-top:10px"><span>Bewegung reduzieren (keine Animationen)</span><label class="sw"><input type="checkbox" id="s-motion"><span></span></label></div>
+      <div class="row between" style="margin-top:10px"><span>Nachtmodus (dimmen, schläfrig)</span><label class="sw"><input type="checkbox" id="s-night"><span></span></label></div>
+      <label class="f">Lautsprecher <span id="s-spkstate" style="font-weight:500"></span></label>
+      <div class="row" style="gap:8px"><select id="s-spk" style="flex:1"><option value="0">Automatisch erkennen</option><option value="1">Vorhanden</option><option value="2">Keiner</option></select><button class="btn sm" type="button" onclick="recheckSpk()">Erneut prüfen</button></div>
+      <div class="row" style="margin-top:8px"><span style="color:var(--muted)">von</span><input type="number" id="s-nfrom" min="0" max="23" style="width:80px"><span style="color:var(--muted)">bis</span><input type="number" id="s-nto" min="0" max="23" style="width:80px"><span style="color:var(--muted)">Uhr</span></div>
+      <label class="f">Zurück zum Gesicht nach (Minuten, 0 = nie)</label><input type="number" id="s-ret" min="0" max="120">
+      <div class="row" style="margin-top:16px"><button class="btn pri" onclick="saveDisplay()">Speichern</button></div>
+    </div>
+    <div class="card">
+      <h2>WLAN</h2>
+      <div class="kv" id="wifikv"></div>
+      <div class="row between" style="margin-top:14px"><b>Anderes Netzwerk</b><button class="btn sm" onclick="scan()">Suchen</button></div>
+      <div id="nets2" style="margin-top:8px"></div>
+      <label class="f">SSID</label><input id="ssid2" autocomplete="off">
+      <label class="f">Passwort</label><input id="pass2" type="password" autocomplete="off">
+      <div class="row" style="margin-top:14px"><button class="btn pri" onclick="connectWifi(2)">Verbinden</button></div>
+      <div class="msg" id="wmsg2"></div>
+    </div>
+    <div class="card">
+      <h2>Sicherheit</h2>
+      <p style="color:var(--muted);margin-top:0">Ein Passwort schützt diese Geräteseite (Benutzername: <b>kumi</b>). Leer lassen = kein Passwort.</p>
+      <label class="f">Passwort für die Geräteseite</label><input id="s-pw" type="password" autocomplete="new-password">
+      <div class="row" style="margin-top:16px"><button class="btn pri" onclick="savePw()">Übernehmen</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== System ===================== -->
+<section id="p-system" class="hidden">
+  <h1>System</h1>
+  <p class="sub">Firmware aktualisieren, neu starten oder zurücksetzen.</p>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Firmware-Update über WLAN</h2>
+      <p style="color:var(--muted);margin-top:0">Wähle eine <code>firmware.bin</code> (z. B. aus <code>firmware/dist/</code> nach <code>./kumi build</code>). Das Gerät startet danach neu.</p>
+      <input type="file" id="fw" accept=".bin">
+      <div class="progress" style="margin-top:14px"><i id="fwbar"></i></div>
+      <div class="row" style="margin-top:14px"><button class="btn pri" onclick="ota()">Update installieren</button></div>
+      <div class="msg" id="omsg"></div>
+    </div>
+    <div class="card" style="grid-column:1/-1">
+      <div class="row between"><h2 style="margin:0">Entwickler-Protokoll</h2><label class="row" style="gap:8px;color:var(--muted);font-size:13px"><input type="checkbox" id="dlive" checked style="width:auto"> live</label></div>
+      <div class="log" id="devlog" style="height:260px;margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>Gerät</h2>
+      <div class="kv" id="syskv"></div>
+      <div class="row wrap" style="margin-top:18px">
+        <button class="btn" onclick="restart()">Neu starten</button>
+        <button class="btn danger" onclick="factory()">Werkseinstellungen</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg"><div class="dh"><div class="av" id="dav"></div><div class="grow"><h2 id="dtitle" style="margin:0"></h2><div id="dsub" style="color:var(--muted);font-size:13px"></div></div><button class="btn sm" onclick="dlg.close()">✕</button></div><div class="db" id="dbody"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const EXAMPLES = /*__EXAMPLES__*/[];
+const ACCENTS = ["#7AA2FF","#99DECA","#F7C78B","#F6AD90","#C7B6FA","#E1FA86","#8ABDF6","#FF8FB1"];
+const MOODS = [["froh","😊 froh"],["verspielt","😜 verspielt"],["erstaunt","😮 erstaunt"],["skeptisch","🤨 skeptisch"],["fokussiert","🎯 fokussiert"],["schlaefrig","😴 schläfrig"],["neugierig","👀 neugierig"]];
+const TZ = [["Europe/Berlin","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Vienna","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/Zurich","CET-1CEST,M3.5.0,M10.5.0/3"],["Europe/London","GMT0BST,M3.5.0/1,M10.5.0"],["Europe/Lisbon","WET0WEST,M3.5.0/1,M10.5.0"],["Europe/Helsinki","EET-2EEST,M3.5.0/3,M10.5.0/4"],["Europe/Istanbul","<+03>-3"],["Asia/Dubai","<+04>-4"],["Asia/Kolkata","IST-5:30"],["Asia/Bangkok","<+07>-7"],["Asia/Shanghai","CST-8"],["Asia/Tokyo","JST-9"],["Australia/Sydney","AEST-10AEDT,M10.1.0,M4.1.0/3"],["Pacific/Auckland","NZST-12NZDT,M9.5.0,M4.1.0/3"],["America/New_York","EST5EDT,M3.2.0,M11.1.0"],["America/Chicago","CST6CDT,M3.2.0,M11.1.0"],["America/Denver","MST7MDT,M3.2.0,M11.1.0"],["America/Los_Angeles","PST8PDT,M3.2.0,M11.1.0"],["America/Sao_Paulo","<-03>3"],["UTC","UTC0"]];
+let ST = null, WIDGETS = [], page = "home", studioId = null;
+
+// ---------------------------------------------------------------- Hilfen
+async function api(path, opt = {}) {
+  const o = { method: opt.method || (opt.body !== undefined ? "POST" : "GET"), headers: {} };
+  if (o.method !== "GET") o.headers["X-Kumi-Action"] = "1";
+  if (opt.body !== undefined) {
+    if (opt.body instanceof FormData) o.body = opt.body;
+    else { o.body = JSON.stringify(opt.body); o.headers["Content-Type"] = "application/json"; }
+  }
+  const r = await fetch(path, o);
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || (j && j.ok === false)) throw new Error((j && j.error) || ("HTTP " + r.status));
+  return j;
+}
+function toast(t) { const e = $("#toast"); e.textContent = t; e.classList.add("show"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("show"), 2400); }
+function msg(el, text, ok) { el.textContent = text; el.className = "msg show " + (ok ? "ok" : "err"); }
+// ---------------------------------------------------------------- Listen-Einstellungen (z. B. Radiosender)
+// Wert: Einträge durch Zeilenumbruch, Spalten durch Tabulator getrennt
+function listParse(v) { return String(v || "").split("\n").filter(l => l.length).map(l => l.split("\t")); }
+function listCols(n) { return n === 2 ? "1fr 2fr 32px" : `repeat(${n},1fr) 32px`; }
+function listRowHtml(s, cells) {
+  return `<div class="lr" style="grid-template-columns:${listCols(s.columns.length)}">` +
+    s.columns.map((c, i) => `<input placeholder="${esc(c)}" value="${esc(cells[i] || "")}">`).join("") +
+    `<button type="button" class="x" title="Entfernen" onclick="this.parentNode.remove()">✕</button></div>`;
+}
+function listEditor(s, v) {
+  const rows = listParse(v);
+  const search = s.search === "audio" ? `<div class="srch"><input class="sq" placeholder="Sender oder Podcast suchen, z. B. Antenne Bayern" onkeydown="if(event.key==='Enter'){event.preventDefault();audioSearch(this)}">` +
+    `<button type="button" class="btn sm pri" onclick="audioSearch(this)">Suchen</button></div><div class="sres"></div>` : "";
+  return `<div class="lst" data-key="${s.key}" data-max="${s.maxItems || 20}">` + search +
+    `<div class="lr lh" style="grid-template-columns:${listCols(s.columns.length)}">${s.columns.map(c => `<span>${esc(c)}</span>`).join("")}<span></span></div>` +
+    `<div class="rows">${rows.map(r => listRowHtml(s, r)).join("")}</div>` +
+    `<button type="button" class="btn sm" onclick="listAdd(this)">＋ Hinzufügen</button></div>`;
+}
+function listAdd(btn) {
+  const box = btn.parentNode, key = box.dataset.key, rows = box.querySelector(".rows");
+  if (rows.children.length >= +box.dataset.max) { toast(`Höchstens ${box.dataset.max} Einträge`); return; }
+  const s = (window.__listSettings || {})[key];
+  rows.insertAdjacentHTML("beforeend", listRowHtml(s, []));
+  rows.lastElementChild.querySelector("input").focus();
+}
+// ---------------------------------------------------------------- Sender- und Podcast-Suche
+// Radiosender: radio-browser.info (freies Verzeichnis, nur MP3 ohne HLS – das kann der Kumiki abspielen)
+// Podcasts: Apple-Podcast-Verzeichnis (liefert die RSS-Feed-Adresse). Der Suchbegriff geht vom Browser
+// direkt an diese Dienste, nicht über den Kumiki.
+const RB_HOSTS = ["all.api.radio-browser.info", "de1.api.radio-browser.info", "fi1.api.radio-browser.info"];
+let searchHits = [], previewAudio = null, previewBtn = null;
+async function getJson(urls) {
+  let last;
+  for (const u of urls) {
+    try { const r = await fetch(u, { signal: AbortSignal.timeout(7000) }); if (r.ok) return await r.json(); last = new Error("HTTP " + r.status); }
+    catch (e) { last = e; }
+  }
+  throw last || new Error("nicht erreichbar");
+}
+async function audioSearch(el) {
+  const box = el.closest(".lst"), q = box.querySelector(".sq").value.trim(), out = box.querySelector(".sres");
+  if (q.length < 2) { box.querySelector(".sq").focus(); return; }
+  out.innerHTML = `<div class="hd">Suche …</div>`;
+  const t = encodeURIComponent(q);
+  const radio = getJson(RB_HOSTS.map(h => `https://${h}/json/stations/search?name=${t}&codec=MP3&hidebroken=true&order=clickcount&reverse=true&limit=15`))
+    .then(a => {
+      const seen = new Set();
+      return a.filter(x => !x.hls && (x.url_resolved || x.url)).map(x => ({
+        kind: "radio", name: (x.name || "").trim(), url: (x.url_resolved || x.url).trim(),
+        info: [x.state || x.country, x.bitrate ? x.bitrate + " kbit/s" : ""].filter(Boolean).join(" · "),
+      })).filter(x => x.name && !seen.has(x.url) && seen.add(x.url)).slice(0, 10);
+    });
+  const pods = getJson([`https://itunes.apple.com/search?media=podcast&entity=podcast&limit=8&country=DE&term=${t}`])
+    .then(d => (d.results || []).filter(x => x.feedUrl).map(x => ({ kind: "podcast", name: x.collectionName || x.trackName, url: x.feedUrl, info: x.artistName || "" })));
+  const [r, p] = await Promise.allSettled([radio, pods]);
+  searchHits = [];
+  let h = "";
+  const block = (title, res, icon) => {
+    if (res.status === "rejected") return `<div class="hd">${title}: Suche nicht erreichbar (${esc(res.reason && res.reason.message || "")})</div>`;
+    if (!res.value.length) return `<div class="hd">${title}: nichts gefunden</div>`;
+    return `<div class="hd">${title}</div>` + res.value.map(x => {
+      const i = searchHits.push(x) - 1;
+      return `<div class="it"><div class="ic">${icon}</div><div class="t"><b>${esc(x.name)}</b><span>${esc(x.info || x.url)}</span></div>` +
+        (x.kind === "radio" ? `<button type="button" class="btn sm" title="Im Browser probehören" onclick="preview(this,${i})">▶</button>` : "") +
+        `<button type="button" class="btn sm pri" onclick="addHit(this,${i})">＋</button></div>`;
+    }).join("");
+  };
+  h += block("Radiosender (MP3)", r, "📻") + block("Podcasts – es wird jeweils die neueste Folge gespielt", p, "🎙");
+  out.innerHTML = h;
+}
+function preview(btn, i) {
+  if (previewAudio) { previewAudio.pause(); previewAudio = null; if (previewBtn) previewBtn.textContent = "▶"; if (previewBtn === btn) { previewBtn = null; return; } }
+  previewAudio = new Audio(searchHits[i].url); previewBtn = btn; btn.textContent = "■";
+  previewAudio.play().catch(() => { toast("Probehören klappt im Browser nicht – auf dem Kumiki kann es trotzdem laufen"); btn.textContent = "▶"; previewAudio = null; });
+}
+async function addHit(btn, i) {
+  const x = searchHits[i], box = btn.closest(".lst"), rows = box.querySelector(".rows");
+  const s = (window.__listSettings || {})[box.dataset.key];
+  // Erst den aktuellen Stand vom Gerät holen: Wurde die Liste inzwischen woanders geändert (anderes
+  // Browserfenster), überschreibt das schnelle Hinzufügen diese Änderung nicht.
+  try {
+    const w = await api("/api/widgets/get?id=" + encodeURIComponent(currentWidgetId));
+    const cur = (w.settings || []).find(z => z.key === box.dataset.key);
+    if (cur) rows.innerHTML = listParse(cur.value ?? cur.default).map(r => listRowHtml(s, r)).join("");
+  } catch (e) {}
+  if (listValue(box).some(r => r[1] === x.url)) { toast("Schon in der Liste"); return; }
+  if (rows.children.length >= +box.dataset.max) { toast(`Höchstens ${box.dataset.max} Einträge`); return; }
+  rows.insertAdjacentHTML("beforeend", listRowHtml(s, [x.name.slice(0, 60), x.url]));
+  btn.textContent = "✓"; btn.disabled = true;
+  if (previewAudio) { previewAudio.pause(); previewAudio = null; if (previewBtn) previewBtn.textContent = "▶"; }
+  box.closest("form").requestSubmit();   // gleich speichern – der Sender ist sofort auf dem Kumiki
+  toast(`„${x.name}“ hinzugefügt`);
+}
+function listValue(box) {
+  return [...box.querySelectorAll(".rows .lr")].map(r => [...r.querySelectorAll("input")].map(i => i.value.replace(/[\t\n\r]/g, " ").trim()))
+    .filter(r => r.some(c => c));
+}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function setAccent(hex) {
+  const r = document.documentElement.style; r.setProperty("--acc", hex);
+  const n = parseInt(hex.slice(1), 16), l = ((n >> 16) * 54 + ((n >> 8) & 255) * 183 + (n & 255) * 19) >> 8;
+  r.setProperty("--onacc", l > 150 ? "#0c0e12" : "#ffffff");
+}
+function avatar(w) {
+  const c = w.accent || ST?.settings?.accent || "#7AA2FF";
+  return `<div class="av" style="background:${c}22;color:${c}">${esc((w.name || "?").slice(0, 1).toUpperCase())}</div>`;
+}
+function fmtUp(s) { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h} h ${m} min` : `${m} min`; }
+
+// ---------------------------------------------------------------- Navigation
+function show(p) {
+  page = p;
+  $$("main > section").forEach(s => s.classList.add("hidden"));
+  $("#p-" + p).classList.remove("hidden");
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.p === p));
+  if (p === "widgets") loadWidgets();
+  if (p === "settings") fillSettings();
+  if (p === "system") fillSystem();
+  history.replaceState(null, "", "#" + p);
+}
+$$("#nav button").forEach(b => b.onclick = () => show(b.dataset.p));
+
+// ---------------------------------------------------------------- Status
+async function refresh() {
+  try {
+    ST = await api("/api/status");
+    $("#sdot").classList.add("on");
+    $("#stext").textContent = ST.connected ? `${ST.ssid} · ${ST.ip}` : (ST.ap ? "Einrichtungsmodus" : "offline");
+    $("#devname").textContent = "· " + ST.name;
+    setAccent(ST.settings.accent);
+    $("#kv").innerHTML = [["Version", ST.version], ["WLAN", ST.connected ? ST.ssid : "nicht verbunden"], ["Adresse", ST.connected ? `${ST.host} · ${ST.ip}` : "192.168.4.1"],
+      ["Stimmung", ST.mood], ["Laufzeit", fmtUp(ST.uptime)], ["Speicher frei", `${Math.round(ST.heap / 1024)} KB / ${Math.round(ST.psram / 1024)} KB PSRAM`],
+      ["Audio", ST.audio ? "bereit" : "nicht gefunden"]].map(([a, b]) => `<span>${a}</span><span>${esc(b)}</span>`).join("");
+    if (!refresh.done) {
+      refresh.done = true;
+      $("#q-bright").value = ST.settings.brightness;
+      if (ST.ap && !ST.connected) { $("#nav").classList.add("hidden"); $$("main > section").forEach(s => s.classList.add("hidden")); $("#p-setup").classList.remove("hidden"); scan(); return; }
+      const h = location.hash.slice(1); if (["home","widgets","studio","settings","system"].includes(h)) show(h);
+    }
+    renderPlay();
+    $$("#q-theme button").forEach(b => b.classList.toggle("on", b.dataset.v === ST.settings.theme));
+    $$("#q-accent button").forEach(b => b.classList.toggle("on", b.dataset.v.toLowerCase() === ST.settings.accent.toLowerCase()));
+  } catch (e) {
+    $("#sdot").classList.remove("on"); $("#stext").textContent = "keine Verbindung";
+  }
+}
+
+// Live-Bildschirm
+let shotBusy = false;
+function shot() {
+  if (document.hidden || shotBusy) return;
+  const img = page === "studio" ? $("#shot2") : (page === "home" ? $("#shot") : null);
+  if (!img) return;
+  shotBusy = true;
+  const n = new Image();
+  n.onload = () => { img.src = n.src; shotBusy = false; };
+  n.onerror = () => { shotBusy = false; };
+  n.src = "/api/screenshot?t=" + Date.now();
+}
+setInterval(shot, 1200);
+setInterval(refresh, 5000);
+
+// Schnelleinstellungen
+$("#moods").innerHTML = MOODS.map(([m, l]) => `<button class="chip" data-m="${m}">${l}</button>`).join("");
+$$("#moods .chip").forEach(c => c.onclick = () => api("/api/mood", { body: { mood: c.dataset.m, seconds: 8 } }).then(() => setTimeout(shot, 250)));
+$("#q-accent").innerHTML = ACCENTS.map(c => `<button style="background:${c}" data-v="${c}" title="${c}"></button>`).join("");
+$$("#q-accent button").forEach(b => b.onclick = async () => { await api("/api/settings", { body: { accent: b.dataset.v } }); setAccent(b.dataset.v); refresh(); });
+$$("#q-theme button").forEach(b => b.onclick = async () => { await api("/api/settings", { body: { theme: b.dataset.v } }); refresh(); });
+// Wiedergabe-Karte (Radio/Podcast)
+const PLAYSTATE = { connecting: "verbindet", buffering: "lädt", playing: "läuft", paused: "pausiert", error: "Fehler" };
+const PLAYING = ["playing", "buffering", "connecting"];
+function renderPlay() {
+  const p = ST.stream || {}, on = p.state && p.state !== "idle";
+  $("#play-card").classList.toggle("hidden", !on);
+  if (!on) return;
+  $("#play-state").textContent = PLAYSTATE[p.state] || p.state;
+  $("#play-name").textContent = p.name || p.station || "Radio";
+  const t = p.state === "error" ? p.error : [p.title, p.date ? "Folge vom " + p.date : "", !p.live && p.dur ? `${fmtMin(p.pos)} / ${fmtMin(p.dur)}` : ""].filter(Boolean).join(" · ");
+  $("#play-title").textContent = t;
+  $("#play-toggle").textContent = PLAYING.includes(p.state) ? "Pause" : "Weiter";
+  if (document.activeElement !== $("#play-vol")) $("#play-vol").value = ST.settings.volume;
+}
+function fmtMin(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+async function streamCmd(a) { await api("/api/stream", { body: { action: a } }); setTimeout(refresh, 400); }
+function streamToggle() { streamCmd(PLAYING.includes((ST.stream || {}).state) ? "pause" : "resume"); }
+let volT; $("#play-vol").oninput = e => { clearTimeout(volT); volT = setTimeout(() => api("/api/settings", { body: { volume: +e.target.value } }), 150); };
+let brT; $("#q-bright").oninput = e => { clearTimeout(brT); brT = setTimeout(() => api("/api/settings", { body: { brightness: +e.target.value } }), 150); };
+
+// ---------------------------------------------------------------- WLAN
+async function scan() {
+  const boxes = [$("#nets"), $("#nets2")];
+  boxes.forEach(b => b && (b.innerHTML = `<div class="empty">Suche Netzwerke …</div>`));
+  try { await fetch("/api/wifi/scan?start=1"); } catch (e) {}
+  for (let i = 0; i < 20; i++) {
+    await new Promise(r => setTimeout(r, 800));
+    const j = await (await fetch("/api/wifi/scan")).json();
+    if (!j.scanning) {
+      const html = (j.networks || []).sort((a, b) => b.rssi - a.rssi).map(n => {
+        const q = Math.max(0, Math.min(4, Math.round((n.rssi + 95) / 12)));
+        return `<div class="net" data-s="${esc(n.ssid)}"><div class="bars">${[1, 2, 3, 4].map(k => `<i class="${k <= q ? "on" : ""}" style="height:${k * 3 + 2}px"></i>`).join("")}</div><div class="grow">${esc(n.ssid)}</div>${n.secure ? "🔒" : ""}</div>`;
+      }).join("") || `<div class="empty">Keine Netzwerke gefunden</div>`;
+      boxes.forEach(b => {
+        if (!b) return; b.innerHTML = html;
+        b.querySelectorAll(".net").forEach(el => el.onclick = () => {
+          const two = b.id === "nets2";
+          $(two ? "#ssid2" : "#ssid").value = el.dataset.s; $(two ? "#pass2" : "#pass").focus();
+          b.querySelectorAll(".net").forEach(x => x.classList.toggle("on", x === el));
+        });
+      });
+      return;
+    }
+  }
+}
+async function connectWifi(n) {
+  const s = $(n ? "#ssid2" : "#ssid").value.trim(), p = $(n ? "#pass2" : "#pass").value, m = $(n ? "#wmsg2" : "#wmsg");
+  if (!s) return msg(m, "Bitte ein Netzwerk wählen.", false);
+  try {
+    await api("/api/wifi", { body: { ssid: s, pass: p } });
+    msg(m, "Verbinde mit „" + s + "“ … Das Display zeigt gleich die neue Adresse. Verbinde dein Handy/Computer wieder mit deinem normalen WLAN und öffne http://" + (ST?.host || "kumios.local"), true);
+  } catch (e) { msg(m, e.message, false); }
+}
+function skipSetup() { $("#nav").classList.remove("hidden"); $("#p-setup").classList.add("hidden"); show("home"); }
+
+// ---------------------------------------------------------------- Widgets
+async function loadWidgets() {
+  try { WIDGETS = await api("/api/widgets"); } catch (e) { WIDGETS = []; }
+  const list = $("#wlist");
+  if (!WIDGETS.length) { list.innerHTML = `<div class="card empty">Noch keine Widgets. Installiere ein Beispiel oder lade eine ZIP hoch.</div>`; }
+  else list.innerHTML = WIDGETS.map((w, i) => {
+    const st = w.error ? ["bad", "Fehler"] : w.hidden ? ["warn", "Kein Lautsprecher"] : w.enabled ? ["on", "Aktiv"] : (w.needsGrant && !w.granted ? ["warn", "Freigabe nötig"] : ["", "Aus"]);
+    return `<div class="card wcard"><div class="row">${avatar(w)}<div class="grow"><h3 style="margin:0">${esc(w.name)}</h3><div style="color:var(--muted);font-size:13px">${esc(w.subtitle || w.id)} · v${esc(w.version)}</div></div>
+      <div class="order"><button title="nach vorn" onclick="move(${i},-1)">▲</button><button title="nach hinten" onclick="move(${i},1)">▼</button></div></div>
+      <div class="row between"><span class="badge ${st[0]}">${st[1]}</span><label class="sw"><input type="checkbox" ${w.enabled ? "checked" : ""} onchange="toggleW('${w.id}',this.checked,this)"><span></span></label></div>
+      ${w.error ? `<div style="color:var(--bad);font-size:13px">${esc(w.error)}</div>` : ""}
+      ${w.face ? `<div class="row between"><span style="font-size:14px">Unter den Augen</span><label class="sw"><input type="checkbox" ${onFace(w.id) ? "checked" : ""} onchange="toggleFace('${w.id}',this.checked)"><span></span></label></div>` : ""}
+      <div class="row wrap" style="gap:6px"><button class="btn sm" onclick="openW('${w.id}')">Anzeigen</button><button class="btn sm" onclick="details('${w.id}')">Einstellungen</button><button class="btn sm" onclick="editW('${w.id}')">Bearbeiten</button><button class="btn sm danger" onclick="deleteWidget('${w.id}')">Löschen</button></div></div>`;
+  }).join("");
+  $("#examples").innerHTML = EXAMPLES.map((ex, i) => {
+    const m = JSON.parse(ex.files["widget.json"]); const inst = WIDGETS.find(w => w.id === m.id);
+    return `<div class="ex">${avatar(m)}<div class="grow"><b>${esc(m.name)}</b><div style="color:var(--muted);font-size:13px">${esc(m.subtitle || "")}</div></div><button class="btn sm ${inst ? "" : "pri"}" onclick="installEx(${i})">${inst ? "Neu" : "Installieren"}</button></div>`;
+  }).join("");
+}
+async function afterInstall(r, m) {
+  msg(m, "Installiert: " + r.id + (r.needsGrant ? " – bitte Zugriffe freigeben." : ""), true);
+  await loadWidgets();
+  if (r.needsGrant) details(r.id);
+  else api("/api/widgets/open", { body: { id: r.id } }).catch(() => {});
+}
+async function installEx(i) {
+  try { const r = await api("/api/widgets/install", { body: { files: EXAMPLES[i].files } }); await afterInstall(r, $("#imsg")); toast("Installiert"); }
+  catch (e) { msg($("#imsg"), e.message, false); }
+}
+async function installZip(file) {
+  const fd = new FormData(); fd.append("file", file, file.name);
+  try { const r = await api("/api/widgets/install", { body: fd }); await afterInstall(r, $("#imsg")); }
+  catch (e) { msg($("#imsg"), e.message, false); }
+}
+const drop = $("#drop");
+drop.onclick = () => $("#zip").click();
+$("#zip").onchange = e => e.target.files[0] && installZip(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) installZip(f); };
+
+async function toggleW(id, on, el) {
+  const w = WIDGETS.find(x => x.id === id);
+  if (on && w && w.needsGrant && !w.granted) { el.checked = false; return details(id); }
+  try { await api("/api/widgets/enable", { body: { id, enabled: on } }); toast(on ? "Aktiviert" : "Deaktiviert"); } catch (e) { toast(e.message); }
+  loadWidgets();
+}
+async function openW(id) { try { await api("/api/widgets/open", { body: { id } }); toast("Auf dem Display geöffnet"); } catch (e) { toast(e.message); } }
+async function move(i, d) {
+  const ids = WIDGETS.map(w => w.id), j = i + d; if (j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]]; await api("/api/widgets/order", { body: { ids } }); loadWidgets();
+}
+
+const dlg = $("#dlg");
+let logTimer = null;
+dlg.addEventListener("close", () => { clearInterval(logTimer); if (previewAudio) { previewAudio.pause(); previewAudio = null; } });
+let currentWidgetId = "";
+async function details(id) {
+  currentWidgetId = id;
+  const w = await api("/api/widgets/get?id=" + encodeURIComponent(id));
+  $("#dav").outerHTML = avatar(w).replace('class="av"', 'class="av" id="dav"');
+  $("#dtitle").textContent = w.name; $("#dsub").textContent = `${w.id} · v${w.version} · ${w.schema === 2 ? "Lua-Programm" : "JSON-Seite"}`;
+  const p = w.permissions || {}; const needs = (p.hosts || []).length || p.microphone || p.speaker;
+  let h = "";
+  if (w.description) h += `<p>${esc(w.description)}</p>`;
+  if (needs) {
+    h += `<h3 style="margin-top:14px">Zugriffe</h3><div style="color:var(--muted);font-size:14px">${(p.hosts || []).map(x => "🌐 " + esc(x)).join("<br>")}${p.microphone ? "<br>🎙 Mikrofon" : ""}${p.speaker ? "<br>🔊 Lautsprecher" : ""}</div>`;
+    h += w.granted ? `<div class="badge on" style="margin-top:8px">freigegeben</div>` : `<button class="btn pri" style="margin-top:10px" onclick="grant('${id}')">Zugriffe erlauben &amp; aktivieren</button>`;
+  }
+  if ((w.settings || []).length) {
+    h += `<h3 style="margin-top:18px">Einstellungen</h3><form id="cfg">` + w.settings.map(s => {
+      const v = s.value ?? s.default ?? "";
+      let inp;
+      if (s.type === "boolean") inp = `<label class="sw"><input type="checkbox" name="${s.key}" ${String(v) === "true" ? "checked" : ""}><span></span></label>`;
+      else if (s.type === "select") inp = `<select name="${s.key}">${s.options.map(o => `<option ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+      else if (s.type === "number") inp = `<input type="number" name="${s.key}" value="${esc(v)}" ${s.min !== undefined ? `min="${s.min}"` : ""} ${s.max !== undefined ? `max="${s.max}"` : ""} step="any">`;
+      else if (s.type === "date") inp = `<input type="date" name="${s.key}" value="${esc(v)}">`;
+      else if (s.type === "secret") inp = `<input type="password" name="${s.key}" placeholder="${s.isSet ? "•••••••• (gespeichert)" : "nicht gesetzt"}" autocomplete="off">`;
+      else if (s.type === "list") { (window.__listSettings ||= {})[s.key] = s; inp = listEditor(s, v); }
+      else inp = `<input name="${s.key}" value="${esc(v)}">`;
+      return `<label class="f">${esc(s.label)}</label>${inp}`;
+    }).join("") + `<div class="row" style="margin-top:14px"><button class="btn pri" type="submit">Speichern</button></div><div class="msg" id="cmsg"></div></form>`;
+  }
+  if (w.schema === 2) h += `<h3 style="margin-top:18px">Protokoll</h3><div class="log" id="dlog"></div>`;
+  h += `<div class="row wrap" style="margin-top:18px;gap:8px"><button class="btn" onclick="editW('${id}');dlg.close()">Im Studio bearbeiten</button><button class="btn danger" onclick="deleteWidget('${id}')">Löschen</button></div>`;
+  $("#dbody").innerHTML = h;
+  const f = $("#cfg");
+  if (f) f.onsubmit = async e => {
+    e.preventDefault(); const values = {};
+    w.settings.forEach(s => {
+      const el = f.elements[s.key];
+      if (s.type === "list") { values[s.key] = listValue(f.querySelector(`.lst[data-key="${s.key}"]`)); return; }
+      if (s.type === "boolean") values[s.key] = el.checked;
+      else if (s.type === "secret") { if (el.value) values[s.key] = el.value; }
+      else values[s.key] = el.value;
+    });
+    try { await api("/api/widgets/config", { body: { id, values } }); msg($("#cmsg"), "Gespeichert", true); } catch (er) { msg($("#cmsg"), er.message, false); }
+  };
+  const renderLog = l => { const el = $("#dlog"); if (el) { el.innerHTML = (l || []).map(x => `<div class="${x.includes("FEHLER") ? "e" : ""}">${esc(x)}</div>`).join("") || "– leer –"; el.scrollTop = 1e9; } };
+  renderLog(w.log);
+  clearInterval(logTimer);
+  logTimer = setInterval(async () => { try { renderLog((await api("/api/widgets/get?id=" + encodeURIComponent(id))).log); } catch (e) {} }, 2000);
+  if (!dlg.open) dlg.showModal();
+}
+async function grant(id) { try { await api("/api/widgets/enable", { body: { id, enabled: true, grant: true } }); toast("Freigegeben"); details(id); loadWidgets(); api("/api/widgets/open", { body: { id } }).catch(() => {}); } catch (e) { toast(e.message); } }
+async function deleteWidget(id) {
+  const w = WIDGETS.find(x => x.id === id);
+  if (!confirm(`„${w ? w.name : id}“ und seine Daten wirklich löschen?\n(Zum vorübergehenden Ausblenden den Schalter benutzen.)`)) return;
+  await api("/api/widgets/remove", { body: { id } }); if (dlg.open) dlg.close(); toast("Gelöscht"); loadWidgets();
+}
+
+// ---------------------------------------------------------------- Studio
+const STUDIO_KEY = "kumios.studio";
+let files = { "main.lua": "", "widget.json": "" }, curFile = "main.lua";
+function loadStudio(f) { files = { "main.lua": f["main.lua"] || "", "widget.json": f["widget.json"] || "" }; $("#code").value = files[curFile]; saveStudio(); }
+function saveStudio() { files[curFile] = $("#code").value; try { localStorage.setItem(STUDIO_KEY, JSON.stringify(files)); } catch (e) {} }
+$("#code").addEventListener("input", saveStudio);
+$("#code").addEventListener("keydown", e => {
+  if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart; t.setRangeText("  ", s, t.selectionEnd, "end"); saveStudio(); }
+  if ((e.metaKey || e.ctrlKey) && e.key === "s") { e.preventDefault(); studioInstall(); }
+});
+$$("#ftabs button").forEach(b => b.onclick = () => { saveStudio(); curFile = b.dataset.f; $$("#ftabs button").forEach(x => x.classList.toggle("on", x === b)); $("#code").value = files[curFile]; });
+const tplSel = $("#tpl");
+tplSel.innerHTML = `<option value="">Vorlage laden …</option>` + EXAMPLES.map((ex, i) => `<option value="${i}">${esc(JSON.parse(ex.files["widget.json"]).name)}</option>`).join("");
+tplSel.onchange = () => { if (tplSel.value === "") return; if (confirm("Aktuellen Editor-Inhalt durch die Vorlage ersetzen?")) loadStudio(EXAMPLES[+tplSel.value].files); tplSel.value = ""; };
+(function initStudio() {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem(STUDIO_KEY)); } catch (e) {}
+  if (saved && (saved["widget.json"] || saved["main.lua"])) loadStudio(saved);
+  else { const hw = EXAMPLES.find(e => e.folder === "hallo-welt") || EXAMPLES[0]; if (hw) loadStudio(hw.files); }
+})();
+function studioManifest() { saveStudio(); return JSON.parse(files["widget.json"]); }
+async function studioInstall() {
+  const m = $("#smsg");
+  let mf; try { mf = studioManifest(); } catch (e) { return msg(m, "widget.json ist kein gültiges JSON:\n" + e.message, false); }
+  const f = { "widget.json": files["widget.json"] };
+  if (mf.schema === 2) f["main.lua"] = files["main.lua"];
+  try {
+    const r = await api("/api/widgets/install", { body: { files: f } });
+    studioId = r.id;
+    if (r.needsGrant) { msg(m, "Installiert – das Widget braucht noch eine Freigabe.", true); details(r.id); }
+    else { msg(m, "Installiert und gestartet ✓", true); api("/api/widgets/open", { body: { id: r.id } }).catch(() => {}); }
+    pollStudioLog();
+  } catch (e) { msg(m, e.message, false); }
+}
+async function openStudioWidget() { if (studioId) openW(studioId); }
+let slogT;
+function pollStudioLog() {
+  clearInterval(slogT);
+  const tick = async () => {
+    if (!studioId || page !== "studio") return;
+    try {
+      const w = await api("/api/widgets/get?id=" + encodeURIComponent(studioId));
+      const el = $("#slog");
+      el.innerHTML = (w.log || []).map(x => `<div class="${x.includes("FEHLER") ? "e" : ""}">${esc(x)}</div>`).join("") || "– noch keine Ausgaben –";
+      if (w.error) el.innerHTML += `<div class="e">⚠ ${esc(w.error)}</div>`;
+      el.scrollTop = 1e9;
+    } catch (e) {}
+  };
+  tick(); slogT = setInterval(tick, 1500);
+}
+async function editW(id) {
+  const get = n => fetch(`/api/widgets/file?id=${encodeURIComponent(id)}&name=${n}`).then(r => r.ok ? r.text() : "");
+  const [j, l] = await Promise.all([get("widget.json"), get("main.lua")]);
+  let pretty = j; try { pretty = JSON.stringify(JSON.parse(j), null, 2); } catch (e) {}
+  loadStudio({ "widget.json": pretty, "main.lua": l });
+  studioId = id; show("studio"); pollStudioLog();
+}
+// ZIP (Store) im Browser erzeugen – kompatibel mit Kumiki
+function crc32(b) { let c, t = crc32.t || (crc32.t = [...Array(256)].map((_, n) => { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; })); let x = -1; for (const v of b) x = (x >>> 8) ^ t[(x ^ v) & 255]; return (x ^ -1) >>> 0; }
+function makeZip(entries) {
+  const enc = new TextEncoder(), parts = [], cd = []; let off = 0;
+  const u16 = v => [v & 255, v >> 8 & 255], u32 = v => [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255];
+  for (const [name, text] of entries) {
+    const d = enc.encode(text), n = enc.encode(name), c = crc32(d);
+    const lh = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(33), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0)]);
+    parts.push(lh, n, d);
+    cd.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(33), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), n);
+    off += lh.length + n.length + d.length;
+  }
+  const cdl = cd.reduce((a, b) => a + b.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(entries.length), ...u16(entries.length), ...u32(cdl), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...cd, end], { type: "application/zip" });
+}
+function downloadZip() {
+  let mf; try { mf = studioManifest(); } catch (e) { return msg($("#smsg"), "widget.json ist kein gültiges JSON", false); }
+  const e = [["widget.json", JSON.stringify(mf)]]; if (mf.schema === 2) e.push(["main.lua", files["main.lua"]]);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(makeZip(e)); a.download = (mf.id || "widget") + ".zip"; a.click();
+}
+
+// ---------------------------------------------------------------- Gesicht
+const STYLES = [["klassisch","Klassisch"],["knopf","Knopfaugen"],["pixel","Pixel"],["minimal","Minimal"],["roboter","Roboter"],["katze","Katze"]];
+function faceList() { return (ST?.settings?.faceWidgets || "").split(",").filter(Boolean); }
+function onFace(id) { return faceList().includes(id); }
+async function setFace(o) { try { await api("/api/settings", { body: o }); await refresh(); fillFace(); } catch (e) { toast(e.message); } }
+async function toggleFace(id, on) {
+  let l = faceList().filter(x => x !== id); if (on) { l.push(id); while (l.length > 2) l.shift(); }
+  await setFace({ faceWidgets: l.join(",") }); if (page === "widgets") loadWidgets(); toast(on ? "Unter den Augen" : "Entfernt");
+}
+async function fillFace() {
+  if (!ST) return; const s = ST.settings;
+  $("#f-style").innerHTML = STYLES.map(([v, l]) => `<button data-v="${v}" class="${v === s.faceStyle ? "on" : ""}">${l}</button>`).join("");
+  $$("#f-style button").forEach(b => b.onclick = () => setFace({ faceStyle: b.dataset.v }));
+  $$("#f-auto button").forEach(b => { b.classList.toggle("on", +b.dataset.v === s.faceAuto); b.onclick = () => setFace({ faceAuto: +b.dataset.v }); });
+  $("#f-setbox").classList.toggle("hidden", !s.faceAuto);
+  $("#f-set").innerHTML = STYLES.map(([v, l], i) => `<label class="row" style="gap:6px;font-size:14px"><input type="checkbox" data-i="${i}" ${(s.faceSet >> i) & 1 ? "checked" : ""} style="width:auto">${l}</label>`).join("");
+  $$("#f-set input").forEach(c => c.onchange = () => { let m = 0; $$("#f-set input").forEach(x => { if (x.checked) m |= 1 << +x.dataset.i; }); setFace({ faceSet: m }); });
+  $("#f-mood").value = s.faceMood || "auto"; $("#f-mood").onchange = e => setFace({ faceMood: e.target.value });
+  $("#f-clock").checked = s.faceClock; $("#f-clock").onchange = e => setFace({ faceClock: e.target.checked });
+  try { WIDGETS = await api("/api/widgets"); } catch (e) {}
+  const fw = WIDGETS.filter(w => w.enabled && !w.hidden);
+  $("#f-widgets").innerHTML = fw.length ? fw.map(w => `<div class="row between" style="margin-top:6px"><span>${esc(w.name)}</span><label class="sw"><input type="checkbox" ${onFace(w.id) ? "checked" : ""} onchange="toggleFace('${w.id}',this.checked)"><span></span></label></div>`).join("")
+    : `<div style="color:var(--muted);font-size:13px">Kein aktives Widget mit Kachel installiert – installiere z. B. „Arbeitszeit“ unter Widgets.</div>`;
+}
+
+// ---------------------------------------------------------------- Einstellungen
+function fillSettings() {
+  if (!ST) return; const s = ST.settings;
+  fillFace();
+  $("#s-name").value = s.name; $("#s-c24").checked = s.clock24; $("#s-secs").checked = s.showSeconds;
+  $("#s-tz").innerHTML = TZ.map(([n, p]) => `<option value="${p}" data-n="${n}" ${n === s.tzName ? "selected" : ""}>${n}</option>`).join("");
+  $("#s-bright").value = s.brightness; $("#s-vol").value = s.volume; $("#s-sounds").checked = s.sounds; $("#s-night").checked = s.nightMode;
+  $("#s-nfrom").value = s.nightFrom; $("#s-nto").value = s.nightTo; $("#s-ret").value = s.returnMinutes;
+  $("#s-motion").checked = !!s.reduceMotion; $("#s-spk").value = String(s.speaker || 0);
+  $("#s-spkstate").textContent = "· " + (["wird geprüft …", "erkannt", "nicht erkannt"][ST.speakerDetected] || "");
+  $("#wifikv").innerHTML = [["Status", ST.connected ? "verbunden" : "getrennt"], ["Netzwerk", ST.ssid || "–"], ["IP", ST.ip || "–"], ["Signal", ST.connected ? ST.rssi + " dBm" : "–"]].map(([a, b]) => `<span>${a}</span><span>${esc(b)}</span>`).join("");
+}
+async function saveDevice() {
+  const o = $("#s-tz").selectedOptions[0];
+  try { await api("/api/settings", { body: { name: $("#s-name").value, tz: o.value, tzName: o.dataset.n, clock24: $("#s-c24").checked, showSeconds: $("#s-secs").checked } }); toast("Gespeichert"); refresh(); } catch (e) { toast(e.message); }
+}
+async function saveDisplay() {
+  try { await api("/api/settings", { body: { brightness: +$("#s-bright").value, volume: +$("#s-vol").value, sounds: $("#s-sounds").checked, nightMode: $("#s-night").checked, reduceMotion: $("#s-motion").checked, speaker: +$("#s-spk").value, nightFrom: +$("#s-nfrom").value, nightTo: +$("#s-nto").value, returnMinutes: +$("#s-ret").value } }); toast("Gespeichert"); refresh(); } catch (e) { toast(e.message); }
+}
+async function recheckSpk() { await api("/api/settings", { body: { detectSpeaker: true } }); toast("Lautsprecher wird geprüft …"); setTimeout(async () => { await refresh(); fillSettings(); }, 2500); }
+async function savePw() { try { await api("/api/settings", { body: { password: $("#s-pw").value } }); toast($("#s-pw").value ? "Passwort gesetzt" : "Passwort entfernt"); } catch (e) { toast(e.message); } }
+
+// ---------------------------------------------------------------- System
+let devT;
+async function pollDevLog() {
+  if (page !== "system" || !$("#dlive").checked) return;
+  try {
+    const l = await api("/api/debug/log"); const el = $("#devlog"); const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
+    el.innerHTML = l.map(x => `<div class="${/HÄNGER|Fehler|FEHLER|Absturz|Watchdog/.test(x) ? "e" : ""}">${esc(x)}</div>`).join("");
+    if (atEnd) el.scrollTop = 1e9;
+  } catch (e) {}
+}
+function fillSystem() {
+  clearInterval(devT); pollDevLog(); devT = setInterval(pollDevLog, 2000);
+  if (!ST) return;
+  $("#syskv").innerHTML = [["Betriebssystem", "KumiOS " + ST.version], ["Gerätename", ST.name], ["Adresse", ST.host], ["Laufzeit", fmtUp(ST.uptime)], ["RAM frei", Math.round(ST.heap / 1024) + " KB"], ["PSRAM frei", Math.round(ST.psram / 1024) + " KB"], ["Abgesicherter Modus", ST.safeMode ? "ja" : "nein"], ["Letzter Start", ST.lastReset || "–"]].map(([a, b]) => `<span>${a}</span><span>${esc(b)}</span>`).join("");
+}
+function ota() {
+  const f = $("#fw").files[0], m = $("#omsg"); if (!f) return msg(m, "Bitte eine .bin-Datei wählen.", false);
+  const fd = new FormData(); fd.append("firmware", f, f.name);
+  const x = new XMLHttpRequest(); x.open("POST", "/api/ota"); x.setRequestHeader("X-Kumi-Action", "1");
+  x.upload.onprogress = e => { if (e.lengthComputable) $("#fwbar").style.width = (e.loaded / e.total * 100) + "%"; };
+  x.onload = () => { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} if (x.status === 200) { msg(m, "Update installiert – das Gerät startet neu. Diese Seite lädt gleich neu.", true); setTimeout(() => location.reload(), 12000); } else msg(m, j.error || "Fehler", false); };
+  x.onerror = () => msg(m, "Verbindung unterbrochen", false);
+  x.send(fd);
+}
+async function restart() { if (confirm("Gerät neu starten?")) { await api("/api/restart", { body: {} }).catch(() => {}); toast("Neustart …"); } }
+async function factory() { if (confirm("Alle Einstellungen, WLAN-Daten und Widgets löschen?")) { await api("/api/factory-reset", { body: {} }).catch(() => {}); toast("Zurückgesetzt – Neustart …"); } }
+
+refresh().then(shot);
+</script>
+</body>
+</html>

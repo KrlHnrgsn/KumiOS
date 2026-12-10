@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "kumios.stoppuhr",
+  "name": "Stoppuhr",
+  "version": "1.0.0",
+  "theme": "system",
+  "icon": "timer",
+  "accent": "#99DECA",
+  "lightAccent": "#047857",
+  "subtitle": "Läuft auch im Hintergrund",
+  "display": { "source": "stopwatch" },
+  "buttons": [
+    { "label": "Start / Pause", "op": "toggle" },
+    { "label": "Null", "op": "reset" }
+  ]
+}

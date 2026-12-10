@@ -1,0 +1,58 @@
+{
+  "schema": 2,
+  "id": "kumios.arbeitszeit",
+  "name": "Arbeitszeit",
+  "version": "3.2.0",
+  "theme": "system",
+  "icon": "work",
+  "accent": "#99DECA",
+  "lightAccent": "#047857",
+  "subtitle": "Arbeitszeit zählen, als QR-Code aufs Handy",
+  "description": "Zählt Arbeitszeit und Pausen einfach hoch – ohne Sollzeit – und speichert jede Sitzung platzsparend. Der QR-Knopf fasst alles seit dem letzten Code zu einem Paket zusammen und zeigt es als QR-Code. Mit der Handy-Kamera gescannt (iPhone und Android, Handy im selben WLAN) öffnet sich eine Übersicht mit Tabelle und Summen – dort lassen sich die Zeiten kopieren, als E-Mail senden oder als Excel-Datei laden. Alternativ kann der Code direkt eine E-Mail an einen festen Empfänger öffnen. Unter „Pakete“ stehen alle Pakete mit ihren Daten und QR-Codes; dort lässt sich auch alles löschen. Antippen der Anzeige wechselt zur Woche.",
+  "entry": "main.lua",
+  "display": {
+    "source": "script"
+  },
+  "buttons": [
+    {
+      "label": "Beginnen",
+      "icon": "play_arrow"
+    },
+    {
+      "label": "QR-Code",
+      "icon": "qr_code_2"
+    },
+    {
+      "label": "Pakete",
+      "icon": "format_list_bulleted"
+    }
+  ],
+  "settings": [
+    {
+      "key": "qr",
+      "label": "QR-Code öffnet",
+      "type": "select",
+      "options": [
+        "Ansicht (Handy im selben WLAN)",
+        "E-Mail (Empfänger nötig)"
+      ],
+      "default": "Ansicht (Handy im selben WLAN)"
+    },
+    {
+      "key": "mail",
+      "label": "E-Mail-Empfänger (optional)",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "format",
+      "label": "E-Mail-Inhalt (Art „E-Mail“)",
+      "type": "select",
+      "options": [
+        "Übersicht",
+        "Tabelle (für Excel)"
+      ],
+      "default": "Übersicht"
+    }
+  ]
+}

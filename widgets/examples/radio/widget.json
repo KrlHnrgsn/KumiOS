@@ -1,0 +1,77 @@
+{
+  "schema": 2,
+  "id": "kumios.radio",
+  "name": "Radio",
+  "version": "1.2.0",
+  "theme": "system",
+  "icon": "radio",
+  "accent": "#F2A7C3",
+  "lightAccent": "#BE185D",
+  "subtitle": "Internetradio & Podcasts",
+  "description": "Spielt Internetradio und Podcasts (MP3) über den Lautsprecher. Sender und Podcasts findest du im Browser unter Widgets → Radio → Einstellungen über die Suche (ein Tipp auf ＋ fügt sie hinzu) oder trägst Adressen selbst ein (bis zu 20). Bei einem Podcast wird die neueste Folge gespielt; Podcasts lassen sich pausieren und laufen an derselben Stelle weiter. Erscheint nur, wenn ein Lautsprecher angeschlossen ist.",
+  "entry": "main.lua",
+  "display": {
+    "source": "script"
+  },
+  "requires": [
+    "speaker"
+  ],
+  "permissions": {
+    "speaker": true
+  },
+  "buttons": [
+    {
+      "label": "Zurück",
+      "icon": "skip_previous"
+    },
+    {
+      "label": "Abspielen",
+      "icon": "play_arrow"
+    },
+    {
+      "label": "Weiter",
+      "icon": "skip_next"
+    }
+  ],
+  "settings": [
+    {
+      "key": "sender",
+      "label": "Sender & Podcasts",
+      "type": "list",
+      "columns": [
+        "Name",
+        "Adresse (MP3, Playlist oder Feed)"
+      ],
+      "max": 20,
+      "default": [
+        [
+          "Deutschlandfunk",
+          "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3"
+        ],
+        [
+          "Deutschlandfunk Kultur",
+          "https://st02.sslstream.dlf.de/dlf/02/128/mp3/stream.mp3"
+        ],
+        [
+          "1LIVE",
+          "https://wdr-1live-live.icecastssl.wdr.de/wdr/1live/live/mp3/128/stream.mp3"
+        ],
+        [
+          "SWR3",
+          "https://liveradio.swr.de/sw282p3/swr3/play.mp3"
+        ],
+        [
+          "tagesschau in 100 Sekunden",
+          "https://www.tagesschau.de/multimedia/sendung/tagesschau_in_100_sekunden/podcast-ts100-audio-100~podcast.xml"
+        ]
+      ],
+      "search": "audio"
+    },
+    {
+      "key": "stop",
+      "label": "Beim Verlassen der Seite anhalten",
+      "type": "boolean",
+      "default": false
+    }
+  ]
+}

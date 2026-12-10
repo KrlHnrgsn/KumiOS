@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "kumios.kalender",
+  "name": "Kalender",
+  "version": "2.0.0",
+  "theme": "system",
+  "icon": "calendar_month",
+  "accent": "#F6AD90",
+  "lightAccent": "#C2410C",
+  "subtitle": "Wochentag & Kalenderwoche · Tag antippen",
+  "display": { "source": "calendar" },
+  "buttons": [
+    { "label": "Zurück", "op": "prevMonth" },
+    { "label": "Heute", "op": "thisMonth" }
+  ]
+}

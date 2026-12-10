@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>KumiOS-Installer</title>
+<style>
+:root{--bg:#0b0c10;--panel:#15171d;--panel2:#1d2028;--line:#2a2e39;--text:#f2f4f8;--muted:#9aa3b4;--faint:#5d6578;--acc:#7aa2ff;--onacc:#0c0e12;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;--r:18px}
+@media (prefers-color-scheme:light){:root{--bg:#f3f4f8;--panel:#fff;--panel2:#eceef3;--line:#dde0e7;--text:#12151c;--muted:#5c6373;--faint:#a0a6b2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:28px 18px 80px}
+.logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.eyes{width:44px;height:44px;border-radius:14px;background:var(--panel2);display:flex;align-items:center;justify-content:center;gap:5px}
+.eyes i{width:9px;height:16px;border-radius:5px;background:var(--acc);display:block;animation:blink 5s infinite}
+@keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+h1{font-size:28px;margin:0;letter-spacing:-.02em}h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--muted);margin:4px 0 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--onacc);font-weight:800;font-size:13px;align-items:center;justify-content:center;margin-right:8px}
+.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border-radius:12px;background:var(--panel2);color:var(--text);font-weight:600;font-size:14px}
+.btn:hover{filter:brightness(1.1)}.btn.pri{background:var(--acc);color:var(--onacc)}.btn.big{height:54px;font-size:16px;width:100%}.btn[disabled]{opacity:.4;pointer-events:none}.btn.sm{height:32px;padding:0 12px;font-size:13px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid var(--line);cursor:pointer;margin-top:8px}
+.opt:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.opt input{margin-top:4px;accent-color:var(--acc)}
+.opt small{display:block;color:var(--muted)}
+input[type=text],input[type=password]{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;outline:none}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+.wl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:10px}
+.w{display:flex;gap:10px;align-items:center;padding:10px;border-radius:14px;background:var(--panel2);cursor:pointer;border:2px solid transparent}
+.w:has(input:checked){border-color:var(--acc)}
+.w input{accent-color:var(--acc)}
+.av{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.w b{display:block;font-size:14px}.w span{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:color-mix(in srgb,var(--acc) 20%,transparent);color:var(--acc);margin-left:4px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;color:var(--muted);margin-top:10px;cursor:pointer}
+.drop.over{border-color:var(--acc);color:var(--text)}
+.progress{height:10px;background:var(--panel2);border-radius:10px;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.steps{list-style:none;padding:0;margin:0}.steps li{padding:5px 0;color:var(--muted)}.steps li.on{color:var(--text);font-weight:600}.steps li.done{color:var(--good)}.steps li.err{color:var(--bad)}
+.log{font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--panel2);border-radius:12px;padding:10px;max-height:180px;overflow:auto;white-space:pre-wrap;color:var(--muted);margin-top:10px}
+.note{padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--text);margin-top:10px}
+.ok{background:color-mix(in srgb,var(--good) 14%,transparent)}
+.hidden{display:none!important}
+details summary{cursor:pointer;color:var(--muted);font-size:13px}
+</style>
+<script>
+// Klassisches Skript (läuft vor den Modulen): fängt jeden Startfehler ab und zeigt ihn an,
+// statt die Knöpfe stumm tot zu lassen.
+window.__kumiErr = [];
+function __kumiShow(html) {
+  const b = document.getElementById("jsboot");
+  if (!b) return;
+  b.innerHTML = html; b.classList.remove("hidden");
+}
+window.addEventListener("error", e => {
+  window.__kumiErr.push((e.message || "Fehler") + (e.lineno ? " (Zeile " + e.lineno + ")" : ""));
+  __kumiShow("<b>Der Installer konnte nicht starten.</b> Bitte die Seite neu laden. Bleibt der Fehler, schick mir diese Meldung:<br><code>" +
+    window.__kumiErr.join("<br>").replace(/</g, "&lt;") + "</code>");
+});
+window.addEventListener("unhandledrejection", e => {
+  window.__kumiErr.push("Promise: " + (e.reason && (e.reason.message || e.reason)));
+});
+// Im fertigen Installer ersetzt build_installer.py den Platzhalter – nur in der Vorlage bleibt er stehen
+window.__kumiTemplate = "__VERSION__" === "__" + "VERSION__";
+document.addEventListener("DOMContentLoaded", () => {
+  const b = document.getElementById("jsboot");
+  if (window.__kumiTemplate) {
+    window.__kumiReady = true;
+    __kumiShow("<b>Das ist nur die Bauvorlage, nicht der Installer.</b> Sie enthält weder Firmware noch Flash-Werkzeug. " +
+      "Bitte <code>firmware/dist/KumiOS-Installer.html</code> öffnen (bei Bedarf vorher <code>./kumi installer</code> ausführen).");
+    document.querySelectorAll("button").forEach(x => x.disabled = true);
+    return;
+  }
+  // JavaScript läuft – den Standardhinweis (für Vorschauen ohne Skripte) ausblenden
+  b.classList.add("hidden");
+  setTimeout(() => {
+    if (window.__kumiReady) return;
+    __kumiShow("<b>Der Installer hat nicht fertig geladen.</b> Bitte die Datei direkt in Google Chrome oder Edge öffnen " +
+      "(Rechtsklick auf die Datei → Öffnen mit → Google Chrome) und neu laden." +
+      (window.__kumiErr.length ? "<br><code>" + window.__kumiErr.join("<br>").replace(/</g, "&lt;") + "</code>" : ""));
+  }, 4000);
+});
+</script>
+</head>
+<body>
+<main>
+  <div class="logo"><div class="eyes"><i></i><i></i></div><div><h1>KumiOS-Installer</h1></div></div>
+  <p class="sub">Version __VERSION__ · Diese eine Datei installiert KumiOS samt Widgets auf jedes Kumiki – von jedem Computer mit Chrome oder Edge (Windows, macOS, Linux, ChromeOS). Kein Programm nötig.</p>
+
+  <div class="card note" id="jsboot">
+    <b>Diese Ansicht führt den Installer nicht aus.</b><br>
+    Du siehst die Datei vermutlich in einer Vorschau (z.&nbsp;B. Finder-Übersicht, Mail, Editor oder Claude-App) – dort sind Knöpfe ohne Funktion.
+    Bitte die Datei <b>direkt in Google Chrome oder Edge öffnen</b>: im Finder Rechtsklick auf <code>KumiOS-Installer.html</code> → <b>Öffnen mit → Google Chrome</b>
+    (oder die Datei in ein Chrome-Fenster ziehen).
+  </div>
+
+  <div class="card note hidden" id="nosupport">
+    <b>Dieser Browser kann nicht auf USB-Geräte zugreifen.</b><br>
+    Bitte öffne diese Datei in <b>Google Chrome</b> oder <b>Microsoft Edge</b> (Desktop). Safari und Firefox unterstützen Web Serial nicht.
+  </div>
+
+  <div id="setup">
+    <div class="card">
+      <h2><span class="num">1</span>Gerät verbinden</h2>
+      <p style="color:var(--muted);margin:0 0 12px">Schließe das Kumiki per USB-C-<b>Daten</b>kabel an und wähle es im Dialog aus (meist „USB JTAG/serial debug unit“).</p>
+      <div class="row wrap">
+        <button class="btn pri" id="connect">Gerät auswählen</button>
+        <button class="btn" id="connect-all" type="button">Alle Anschlüsse zeigen</button>
+        <span id="devinfo" style="color:var(--muted)"></span>
+      </div>
+      <div id="connerr" class="note hidden" style="margin-top:12px"></div>
+      <details style="margin-top:10px"><summary>Gerät erscheint nicht?</summary>
+        <p style="color:var(--muted);font-size:13px">Anderes Kabel versuchen (reine Ladekabel übertragen keine Daten). Sonst den Download-Modus erzwingen: <b>BOOT</b> gedrückt halten, <b>RESET</b> kurz drücken, <b>BOOT</b> loslassen – dann erneut „Gerät auswählen“. Unter Windows wird kein Treiber benötigt.</p>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">2</span>Art der Installation</h2>
+      <label class="opt"><input type="radio" name="mode" value="clean" checked><div><b>Neu installieren</b><small>Löscht das Gerät komplett und installiert KumiOS sauber. Für die erste Installation oder bei Problemen.</small></div></label>
+      <label class="opt"><input type="radio" name="mode" value="update"><div><b>Aktualisieren</b><small>Nur die Software wird erneuert – WLAN, Einstellungen und Widgets bleiben erhalten.</small></div></label>
+      <label class="opt"><input type="checkbox" id="backup"><div><b>Vorher Sicherung herunterladen</b><small>Speichert den kompletten Inhalt des Geräts (16 MB, ca. 3 Minuten) – z. B. das Original-Kumiki-System.</small></div></label>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2 style="margin:0"><span class="num">3</span>Widgets mitinstallieren</h2>
+        <div class="row" style="gap:6px"><button class="btn sm" id="wall">Alle</button><button class="btn sm" id="wnone">Keine</button></div></div>
+      <div class="wl" id="wlist"></div>
+      <div class="drop" id="drop">Eigene Widgets (ZIP) hierher ziehen oder <u>auswählen</u><input type="file" id="zip" accept=".zip" multiple hidden></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="num">4</span>WLAN gleich einrichten <span style="color:var(--muted);font-weight:500">(optional)</span></h2>
+      <div class="row wrap" style="align-items:flex-end">
+        <div class="grow"><label class="f">Netzwerkname (2,4 GHz)</label><input type="text" id="ssid" autocomplete="off"></div>
+        <div class="grow"><label class="f">Passwort</label><input type="password" id="pass" autocomplete="off"></div>
+      </div>
+      <p style="color:var(--muted);font-size:13px;margin:8px 0 0">Leer lassen, um das WLAN später per QR-Code auf dem Display einzurichten.</p>
+    </div>
+
+    <button class="btn pri big" id="go" disabled>KumiOS installieren</button>
+  </div>
+
+  <div class="card hidden" id="run">
+    <h2 id="runtitle">Installation läuft …</h2>
+    <p style="color:var(--muted);margin:0">Bitte das Gerät nicht trennen und dieses Fenster geöffnet lassen.</p>
+    <div class="progress"><i id="bar"></i></div>
+    <ul class="steps" id="steps"></ul>
+    <div class="note ok hidden" id="done"></div>
+    <div class="note hidden" id="fail"></div>
+    <button class="btn hidden" id="reconnect" style="margin-top:10px">Erneut verbinden, um Widgets zu installieren</button>
+    <details style="margin-top:10px"><summary>Protokoll</summary><div class="log" id="log"></div></details>
+  </div>
+</main>
+
+<script>
+// Flash-Werkzeug (esptool-js) als klassisches Skript in einer Funktion: läuft sofort und in fester
+// Reihenfolge, und ein Fehler darin wird festgehalten statt den ganzen Installer lahmzulegen.
+window.__esptoolErr = null;
+try {
+  (function () {
+    "use strict";
+/*__ESPTOOL__*/
+  })();
+} catch (e) {
+  window.__esptoolErr = (e && e.name ? e.name + ": " : "") + (e && e.message ? e.message : String(e));
+}
+</script>
+<script type="module">
+// Flash-Werkzeug erst beim Installieren holen: Knöpfe und Widget-Auswahl funktionieren auch, wenn es fehlt
+function esp() {
+  if (window.esptool) return window.esptool;
+  throw new Error("Das Flash-Werkzeug konnte in diesem Browser nicht starten" + (window.__esptoolErr ? " (" + window.__esptoolErr + ")" : "") + ". Bitte Chrome aktualisieren oder Edge probieren und mir die Meldung schicken.");
+}
+const $ = s => document.querySelector(s);
+const FIRMWARE_B64 = "__FIRMWARE_B64__";
+const WIDGETS = /*__WIDGETS__*/[];
+const NVS_START = 0x9000, NVS_END = 0xE000;
+let port = null, extra = [];
+
+if (!("serial" in navigator)) { $("#nosupport").classList.remove("hidden"); $("#connect").disabled = true; }
+
+// ---------------------------------------------------------------- Widgets
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function av(m) { const c = m.accent || "#7AA2FF"; return `<div class="av" style="background:${c}22;color:${c}">${esc((m.name || "?")[0].toUpperCase())}</div>`; }
+function renderWidgets() {
+  const all = [...WIDGETS, ...extra];
+  $("#wlist").innerHTML = all.map((w, i) => {
+    const m = JSON.parse(w.files["widget.json"]);
+    return `<label class="w"><input type="checkbox" data-i="${i}" ${w.checked ? "checked" : ""}>${av(m)}<div class="grow"><b>${esc(m.name)}${w.own ? '<span class="tag">eigenes</span>' : ""}</b><span>${esc(m.subtitle || m.id)}</span></div></label>`;
+  }).join("");
+  $("#wlist").querySelectorAll("input").forEach(c => c.onchange = () => { all[+c.dataset.i].checked = c.checked; });
+}
+WIDGETS.forEach(w => w.checked = !!w.preselect);
+renderWidgets();
+$("#wall").onclick = () => { [...WIDGETS, ...extra].forEach(w => w.checked = true); renderWidgets(); };
+$("#wnone").onclick = () => { [...WIDGETS, ...extra].forEach(w => w.checked = false); renderWidgets(); };
+
+// ZIP lesen (Store + Deflate) – für eigene Widgets
+async function readZip(buf) {
+  const d = new DataView(buf), u8 = new Uint8Array(buf);
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= 0; i--) if (d.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("keine ZIP-Datei");
+  const n = d.getUint16(eocd + 10, true); let p = d.getUint32(eocd + 16, true);
+  const out = {}, dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    const method = d.getUint16(p + 10, true), csize = d.getUint32(p + 20, true), nlen = d.getUint16(p + 28, true),
+      xlen = d.getUint16(p + 30, true), clen = d.getUint16(p + 32, true), lho = d.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nlen)); p += 46 + nlen + xlen + clen;
+    const base = name.split("/").pop();
+    if (!["widget.json", "main.lua", "README.md", "LICENSE.txt"].includes(base) || name.startsWith("__MACOSX")) continue;
+    const off = lho + 30 + d.getUint16(lho + 26, true) + d.getUint16(lho + 28, true);
+    let data = u8.subarray(off, off + csize);
+    if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+    out[base] = dec.decode(data);
+  }
+  if (!out["widget.json"]) throw new Error("widget.json fehlt");
+  return out;
+}
+async function addZips(files) {
+  for (const f of files) {
+    try { const files = await readZip(await f.arrayBuffer()); JSON.parse(files["widget.json"]); extra.push({ files, own: true, checked: true }); }
+    catch (e) { alert(f.name + ": " + e.message); }
+  }
+  renderWidgets();
+}
+const drop = $("#drop");
+drop.onclick = () => $("#zip").click();
+$("#zip").onchange = e => addZips(e.target.files);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); addZips(e.dataTransfer.files); };
+
+// ---------------------------------------------------------------- Verbinden
+// Espressif (ESP32-S3 mit eingebautem USB) und die üblichen USB-Seriell-Wandler
+const USB_FILTERS = [{ usbVendorId: 0x303a }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x1a86 }, { usbVendorId: 0x0403 }];
+function connErr(html) { const n = $("#connerr"); n.innerHTML = html; n.classList.remove("hidden"); }
+// Wichtig: requestPort() braucht einen frischen Klick. Ein zweiter Aufruf im selben Klick (z. B. als
+// Ausweichversuch) wird von Chrome kommentarlos abgelehnt – daher gibt es dafür einen eigenen Knopf.
+async function choosePort(all) {
+  $("#connerr").classList.add("hidden");
+  if (!("serial" in navigator)) {
+    connErr("<b>Dieser Browser kann nicht auf USB-Geräte zugreifen.</b> Bitte die Datei in <b>Google Chrome</b> oder <b>Microsoft Edge</b> am Computer öffnen (nicht Safari/Firefox, nicht am Handy).");
+    return null;
+  }
+  $("#devinfo").textContent = "Auswahlfenster ist offen …";
+  const t0 = performance.now();
+  try {
+    return await navigator.serial.requestPort(all ? {} : { filters: USB_FILTERS });
+  } catch (e) {
+    $("#devinfo").textContent = "";
+    const ms = performance.now() - t0;
+    if (e.name === "NotFoundError" && ms > 700) {
+      connErr("<b>Kein Gerät ausgewählt.</b> Stand das Kumiki nicht in der Liste? Dann „Alle Anschlüsse zeigen“ probieren, ein anderes USB-Kabel nehmen (reine Ladekabel übertragen keine Daten) oder den Download-Modus erzwingen: <b>BOOT</b> halten, <b>RESET</b> drücken, <b>BOOT</b> loslassen.");
+    } else if (e.name === "NotFoundError" || e.name === "SecurityError" || e.name === "NotAllowedError") {
+      connErr("<b>Chrome hat kein Auswahlfenster angezeigt.</b> Meist ist der Zugriff auf serielle Ports gesperrt: in Chrome <code>chrome://settings/content/serialPorts</code> öffnen (Adresse kopieren und in die Adresszeile einfügen) und <b>„Websites dürfen nach Zugriff fragen“</b> wählen – dann die Seite neu laden. Auch Firmen-Richtlinien können den Zugriff sperren." +
+        `<br><span style="color:var(--muted);font-size:12px">Technisch: ${e.name} – ${e.message}</span>`);
+    } else {
+      connErr(`<b>Verbinden fehlgeschlagen:</b> ${e.name} – ${e.message}`);
+    }
+    return null;
+  }
+}
+async function onConnect(all) {
+  const p = await choosePort(all);
+  if (!p) return;
+  port = p;
+  const i = port.getInfo();
+  $("#devinfo").textContent = "✓ verbunden" + (i.usbVendorId === 0x303a ? " (ESP32-S3)" : "");
+  $("#go").disabled = false;
+}
+$("#connect").onclick = () => onConnect(false);
+$("#connect-all").onclick = () => onConnect(true);
+
+// ---------------------------------------------------------------- Ablauf
+const STEPS = [];
+function step(text) { const li = document.createElement("li"); li.textContent = "○ " + text; $("#steps").appendChild(li); STEPS.push(li); return li; }
+function on(li) { li.className = "on"; li.textContent = "◐ " + li.textContent.slice(2); }
+function done(li, t) { li.className = "done"; li.textContent = "✓ " + (t || li.textContent.slice(2)); }
+function err(li, t) { li.className = "err"; li.textContent = "✗ " + (t || li.textContent.slice(2)); }
+function log(t) { const l = $("#log"); l.textContent += t + "\n"; l.scrollTop = 1e9; }
+function bar(p) { $("#bar").style.width = Math.max(0, Math.min(100, p)) + "%"; }
+const terminal = { clean() {}, writeLine(d) { log(d); }, write(d) { log(d); } };
+function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s); }
+function firmware() { const s = atob(FIRMWARE_B64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+$("#go").onclick = async () => {
+  const mode = document.querySelector("input[name=mode]:checked").value;
+  const wantBackup = $("#backup").checked;
+  const widgets = [...WIDGETS, ...extra].filter(w => w.checked);
+  const ssid = $("#ssid").value.trim(), pass = $("#pass").value;
+  $("#setup").classList.add("hidden"); $("#run").classList.remove("hidden");
+  const sConn = step("Mit dem Gerät verbinden");
+  const sBack = wantBackup ? step("Sicherung herunterladen") : null;
+  const sErase = mode === "clean" ? step("Gerät komplett löschen") : null;
+  const sWrite = step("KumiOS schreiben");
+  const sBoot = step("Neustart");
+  const sCfg = (widgets.length || ssid) ? step(`Einrichten: ${widgets.length} Widget(s)${ssid ? " + WLAN" : ""}`) : null;
+  let transport;
+  try {
+    on(sConn);
+    const { ESPLoader, Transport } = esp();
+    transport = new Transport(port, false);
+    const loader = new ESPLoader({ transport, baudrate: 921600, terminal });
+    const chip = await loader.main("default_reset");
+    done(sConn, "Verbunden: " + chip);
+    if (sBack) {
+      on(sBack);
+      const size = 0x1000000;
+      const data = await loader.readFlash(0, size, (pkt, got, total) => bar(got / total * 100));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+      a.download = "kumiki-sicherung-" + new Date().toISOString().slice(0, 10) + ".bin"; a.click();
+      done(sBack, "Sicherung gespeichert (Downloads-Ordner)");
+    }
+    if (sErase) { on(sErase); bar(0); await loader.eraseFlash(); done(sErase); }
+    on(sWrite);
+    const fw = firmware();
+    const files = mode === "clean" ? [{ data: fw, address: 0 }]
+      : [{ data: fw.slice(0, NVS_START), address: 0 }, { data: fw.slice(NVS_END), address: NVS_END }];
+    const total = files.reduce((a, f) => a + f.data.length, 0);
+    let before = 0;
+    await loader.writeFlash({
+      fileArray: files, flashMode: "keep", flashFreq: "keep", flashSize: "keep", eraseAll: false, compress: true,
+      reportProgress: (i, written, t) => { bar((files.slice(0, i).reduce((a, f) => a + f.data.length, 0) + written / t * files[i].data.length) / total * 100); }
+    });
+    done(sWrite);
+    on(sBoot);
+    // Neustart in KumiOS: erst BOOT (DTR) loslassen, dann RESET (RTS) pulsen –
+    // der eingebaute "hard_reset" ließ den ESP32-S3 sonst im Download-Modus hängen
+    await transport.setDTR(false);
+    await transport.setRTS(true);
+    await sleep(200);
+    await transport.setRTS(false);
+    await sleep(200);
+    await transport.disconnect();
+    done(sBoot);
+    window.__pending = { widgets, ssid, pass };
+    if (sCfg) {
+      on(sCfg);
+      await configure(widgets, ssid, pass, sCfg);
+    }
+    finish();
+  } catch (e) {
+    log(String(e && e.stack || e));
+    const cur = STEPS.find(li => li.className === "on");
+    if (cur) err(cur);
+    $("#fail").classList.remove("hidden");
+    $("#fail").innerHTML = `<b>Das hat nicht geklappt:</b> ${esc(e.message || e)}<br>Tipp: Kabel prüfen oder den Download-Modus erzwingen (BOOT halten, RESET drücken, BOOT loslassen) und diese Seite neu laden.`;
+    try { await transport?.disconnect(); } catch (x) {}
+  }
+};
+
+// Nach dem Neustart über die serielle Konsole von KumiOS einrichten.
+// Der Chip-Reset startet auch die USB-Schnittstelle neu – daher mit Zeitlimits und Wiederholung.
+function makeConsole(p) {
+  const writer = p.writable.getWriter(), reader = p.readable.getReader();
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let buf = "", pending = null;
+  const withTimeout = (pr, ms, what) => Promise.race([pr, sleep(ms).then(() => { throw new Error(what + ": Zeitüberschreitung"); })]);
+  async function readSome(ms) {
+    if (!pending) pending = reader.read().then(r => { pending = null; return r; });
+    const r = await Promise.race([pending, sleep(ms).then(() => null)]);
+    if (r && r.value) buf += dec.decode(r.value);
+    if (r && r.done) throw new Error("Verbindung getrennt");
+  }
+  return {
+    async cmd(line, ms) {
+      buf = "";
+      // in Blöcken senden, damit der Empfangspuffer des Geräts nicht überläuft
+      const data = enc.encode(line + "\n");
+      for (let i = 0; i < data.length; i += 2048) {
+        await withTimeout(writer.write(data.subarray(i, i + 2048)), 4000, "Senden");
+        await sleep(10);
+      }
+      const until = Date.now() + ms;
+      while (Date.now() < until) {
+        const nl = buf.indexOf("\n");
+        if (nl >= 0) {
+          const l = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
+          if (l.startsWith("KUMI OK") || l.startsWith("KUMI ERR")) return l.slice(5);
+          continue;
+        }
+        await readSome(250);
+      }
+      return null;
+    },
+    async close() { try { await reader.cancel(); } catch (e) {} try { reader.releaseLock(); writer.releaseLock(); } catch (e) {} try { await p.close(); } catch (e) {} },
+  };
+}
+
+async function connectConsole() {
+  const deadline = Date.now() + 40000;
+  await sleep(3000);
+  while (Date.now() < deadline) {
+    let con = null;
+    try {
+      try { const ps = await navigator.serial.getPorts(); const p = ps.find(x => x.getInfo().usbVendorId === 0x303a); if (p) port = p; } catch (e) {}
+      await port.open({ baudRate: 115200 });
+      // DTR an, RTS aus: so löst das Öffnen keinen Reset/Download-Modus aus
+      await port.setSignals({ dataTerminalReady: true, requestToSend: false });
+      con = makeConsole(port);
+      for (let i = 0; i < 4; i++) if (await con.cmd("KUMI PING", 1200)) return con;
+      log("KumiOS antwortet noch nicht …");
+    } catch (e) {
+      log("Konsole: " + e.message);
+    }
+    if (con) await con.close(); else { try { await port.close(); } catch (e) {} }
+    await sleep(1500);
+  }
+  return null;
+}
+
+async function configure(widgets, ssid, pass, li) {
+  const con = await connectConsole();
+  if (!con) {
+    $("#reconnect").classList.remove("hidden");
+    throw new Error("KumiOS-Konsole nicht erreichbar – Gerät kurz ab- und anstecken und unten erneut verbinden");
+  }
+  const enc = new TextEncoder();
+  try {
+    let okCount = 0, idx = 0;
+    const failed = [];
+    if (ssid) log("WLAN: " + (await con.cmd("KUMI WIFI " + b64(enc.encode(JSON.stringify({ ssid, pass }))), 8000)));
+    for (const w of widgets) {
+      const name = JSON.parse(w.files["widget.json"]).name;
+      li.textContent = `◐ Installiere ${name} …`;
+      const r = await con.cmd("KUMI INSTALL " + b64(enc.encode(JSON.stringify({ files: w.files, enable: true }))), 30000);
+      log(`${name}: ${r}`);
+      if (r && r.startsWith("OK")) okCount++; else failed.push(`${name} (${r || "keine Antwort"})`);
+      bar(++idx / widgets.length * 100);
+    }
+    if (ssid) await con.cmd("KUMI SETUPDONE", 3000);  // ohne WLAN bleibt der QR-Code zur Einrichtung
+    if (failed.length) err(li, "Nicht installiert: " + failed.join(", "));
+    else done(li, `Eingerichtet: ${okCount} Widget(s)${ssid ? " + WLAN" : ""}`);
+  } finally {
+    await con.close();
+  }
+}
+
+$("#reconnect").onclick = async () => {
+  const p = await choosePort(false);
+  if (!p) return;
+  port = p;
+  $("#reconnect").classList.add("hidden"); $("#fail").classList.add("hidden");
+  const li = step("Widgets einrichten (zweiter Versuch)"); on(li);
+  try { await configure(window.__pending.widgets, window.__pending.ssid, window.__pending.pass, li); finish(); }
+  catch (e) { err(li, e.message); $("#reconnect").classList.remove("hidden"); }
+};
+
+function finish() {
+  bar(100);
+  $("#runtitle").textContent = "Fertig! 🎉";
+  $("#done").classList.remove("hidden");
+  $("#done").innerHTML = `<b>KumiOS ist installiert.</b><br>Jetzt das <b>USB-Kabel kurz abziehen und wieder einstecken</b> – das Display braucht einen echten Neustart.<br>` +
+    ($("#ssid").value.trim() ? "Danach verbindet sich das Gerät mit deinem WLAN; die Adresse steht in den Einstellungen auf dem Display." : "Danach zeigt das Display einen QR-Code zur WLAN-Einrichtung.");
+}
+window.__kumiReady = true;
+</script>
+</body>
+</html>

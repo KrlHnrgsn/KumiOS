@@ -1,0 +1,19 @@
+{
+  "schema": 2,
+  "id": "kumios.atmen",
+  "name": "Atempause",
+  "version": "2.0.1",
+  "theme": "system",
+  "icon": "self_improvement",
+  "accent": "#C7B6FA",
+  "lightAccent": "#6D28D9",
+  "subtitle": "Läuft automatisch, solange offen",
+  "description": "Öffnen genügt: nach kurzer Vorbereitung führt dich die Übung im Rhythmus 4 Sekunden ein, 2 halten, 6 aus – so lange, wie das Widget offen ist.",
+  "entry": "main.lua",
+  "display": { "source": "script" },
+  "settings": [
+    { "key": "ein", "label": "Einatmen (Sekunden)", "type": "number", "min": 2, "max": 10, "default": 4 },
+    { "key": "halten", "label": "Halten (Sekunden)", "type": "number", "min": 0, "max": 10, "default": 2 },
+    { "key": "aus", "label": "Ausatmen (Sekunden)", "type": "number", "min": 2, "max": 12, "default": 6 }
+  ]
+}

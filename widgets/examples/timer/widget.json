@@ -1,0 +1,20 @@
+{
+  "schema": 2,
+  "id": "kumios.timer",
+  "name": "Timer",
+  "version": "1.0.0",
+  "theme": "system",
+  "icon": "alarm",
+  "accent": "#F7C78B",
+  "lightAccent": "#B45309",
+  "subtitle": "Mit Weckton über den Lautsprecher",
+  "description": "Küchen- und Kurzzeit-Timer. Zeit mit +1/+5 Minuten einstellen, starten – am Ende klingelt es, bis du Stopp drückst. Erscheint nur, wenn ein Lautsprecher angeschlossen ist.",
+  "entry": "main.lua",
+  "display": { "source": "script" },
+  "requires": ["speaker"],
+  "permissions": { "speaker": true },
+  "buttons": [{ "label": "+1 Min" }, { "label": "+5 Min" }, { "label": "Start", "icon": "play_arrow" }],
+  "settings": [
+    { "key": "ton", "label": "Weckton", "type": "select", "options": ["Glocke", "Piepen", "Melodie"], "default": "Glocke" }
+  ]
+}

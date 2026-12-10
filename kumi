@@ -1,0 +1,37 @@
+#!/bin/bash
+# kumi – KumiOS-Werkzeug. Beim ersten Start richtet es sich selbst ein (Python-Umgebung in .venv).
+set -e
+cd "$(dirname "$0")"
+VENV=".venv"
+PYTHON_BIN="${PYTHON:-python3}"
+
+need_setup=0
+if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c "import esptool, serial" >/dev/null 2>&1; then
+  need_setup=1
+fi
+
+if [ "$1" = "setup" ] || [ $need_setup = 1 ]; then
+  if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+    echo "✗ python3 wurde nicht gefunden. Installiere es von https://www.python.org/downloads/ und starte erneut."
+    exit 1
+  fi
+  echo "› Richte KumiOS-Werkzeuge ein (einmalig, ca. 1 Minute) …"
+  rm -rf "$VENV"
+  "$PYTHON_BIN" -m venv "$VENV"
+  "$VENV/bin/pip" install -q --upgrade pip
+  "$VENV/bin/pip" install -q "esptool>=5" pyserial pillow lupa
+  echo "✓ Werkzeuge bereit."
+  [ "$1" = "setup" ] && shift
+fi
+
+# Für Build-Befehle PlatformIO (und Schrift-Werkzeuge) nachinstallieren
+if [ "$1" = "build" ] || [ "$1" = "setup-dev" ] || { [ "$1" = "flash" ] && [[ " $* " == *" --build "* ]]; } || { [ "$1" = "ota" ] && [[ " $* " == *" --build "* ]]; }; then
+  if [ ! -x "$VENV/bin/pio" ]; then
+    echo "› Installiere PlatformIO für den Firmware-Build (einmalig) …"
+    "$VENV/bin/pip" install -q platformio fonttools
+  fi
+  [ "$1" = "setup-dev" ] && { echo "✓ Entwicklungsumgebung bereit."; exit 0; }
+fi
+
+[ $# -eq 0 ] && [ $need_setup = 1 ] && exit 0
+exec "$VENV/bin/python" tools/kumi.py "$@"

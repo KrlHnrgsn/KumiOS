@@ -1,0 +1,28 @@
+{
+  "schema": 2,
+  "id": "kumios.countdown",
+  "name": "Countdown",
+  "version": "2.0.0",
+  "theme": "system",
+  "icon": "celebration",
+  "accent": "#FF8FB1",
+  "lightAccent": "#BE185D",
+  "subtitle": "Tage bis zu deinen Terminen",
+  "description": "Bis zu fünf eigene Termine. Angezeigt wird immer der nächste; mit den Pfeilen blätterst du durch alle. Termine trägst du im Browser unter Widgets → Countdown → Einstellungen ein.",
+  "entry": "main.lua",
+  "display": { "source": "script" },
+  "buttons": [{ "label": "Zurück", "icon": "chevron_left" }, { "label": "Weiter", "icon": "chevron_right" }],
+  "settings": [
+    { "key": "t1", "label": "Termin 1", "type": "text", "default": "Silvester" },
+    { "key": "d1", "label": "Datum 1", "type": "date", "default": "2026-12-31" },
+    { "key": "t2", "label": "Termin 2", "type": "text", "default": "" },
+    { "key": "d2", "label": "Datum 2", "type": "date" },
+    { "key": "t3", "label": "Termin 3", "type": "text", "default": "" },
+    { "key": "d3", "label": "Datum 3", "type": "date" },
+    { "key": "t4", "label": "Termin 4", "type": "text", "default": "" },
+    { "key": "d4", "label": "Datum 4", "type": "date" },
+    { "key": "t5", "label": "Termin 5", "type": "text", "default": "" },
+    { "key": "d5", "label": "Datum 5", "type": "date" },
+    { "key": "jahr", "label": "Vergangene Termine jährlich wiederholen", "type": "boolean", "default": true }
+  ]
+}

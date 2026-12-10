@@ -1,0 +1,112 @@
+# Changelog
+
+Alle nennenswerten Änderungen an KumiOS stehen in dieser Datei.
+Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionsnummern folgen
+[Semantic Versioning](https://semver.org/lang/de/). Die Firmware-Version steht in `firmware/src/config.h`
+(`KUMIOS_VERSION`), jedes Widget hat seine eigene Version in seiner `widget.json`.
+
+## [1.0.0] – 2026-12-10
+
+Erste öffentliche Version: KumiOS ersetzt die Original-Firmware des Kumiki (Hosyond/LCDwiki ES3C35P,
+ESP32-S3 N16R8) durch ein eigenes, quelloffenes System.
+
+### Installation & Werkzeuge
+
+- **Portabler Installer** `firmware/dist/KumiOS-Installer.html`: eine einzige HTML-Datei mit Firmware, Flash-Werkzeug
+  (esptool-js) und allen Beispiel-Widgets. Läuft ohne Installation in Chrome/Edge unter Windows, macOS, Linux und ChromeOS.
+  - Neu installieren (Gerät komplett löschen) oder Aktualisieren (WLAN, Einstellungen und Widgets bleiben).
+  - Optionale Sicherung des kompletten Flash-Inhalts (16 MB) vor der Installation, z. B. des Original-Kumiki-Systems.
+  - Widgets auswählen, eigene Widget-ZIPs per Drag & Drop hinzufügen, WLAN direkt mit einrichten.
+  - Robuste Gerätesuche: Filter für Espressif und gängige USB-Seriell-Wandler, Knopf „Alle Anschlüsse zeigen“,
+    verständliche Fehlermeldungen (gesperrter Serial-Zugriff, Ladekabel, Download-Modus).
+  - Schutz vor Verwechslung: Die Bauvorlage (`tools/installer_vorlage.html.in`) erkennt sich selbst und erklärt,
+    welche Datei stattdessen zu öffnen ist; ein Startcheck meldet, falls JavaScript nicht vollständig geladen wurde.
+- **Kommandozeilenwerkzeug `./kumi`** für macOS und Linux, richtet sich beim ersten Start selbst ein (Python-Umgebung in `.venv`):
+  `flash`, `build`, `ota`, `monitor`, `backup`, `restore`, `screenshot`, `doctor`, `installer` und `widget new|test|pack|install|log`.
+- **Doppelklick-Installer** `KumiOS installieren.command` für den Finder.
+- `./kumi flash` fragt bei der Erstinstallation nach Sicherung und vollständigem Löschen; mit
+  `--widgets` und `--wifi`/`--wifi-pass` werden Widgets und WLAN gleich mit eingerichtet.
+- `./kumi widget install` überträgt Widgets über WLAN als ZIP (auch große Widgets) oder mit `--usb` über die serielle Konsole.
+- Build entfernt lokale Pfade (Home-Ordner) aus der Firmware (`tools/build_paths.py`).
+
+### System
+
+- Eigener **ST77922-Treiber** (QSPI, 40 MHz, DMA-Doppelpuffer, nur geänderte Zeilen werden übertragen),
+  Framebuffer 320 × 480 RGB565 im PSRAM.
+- **Zuverlässiger Display-Start** beim Einstecken: Software-Reset des Panels vor der Initialisierung, Wartezeit nach
+  Kaltstart/Brownout, bis zu vier Initialisierungsversuche, Prüfung des Power-Mode-Registers.
+- **Selbstheilung des Displays**: Alle 3 s wird der Panel-Zustand geprüft; ist das Panel ausgefallen, wird es neu
+  initialisiert und komplett neu gezeichnet.
+- Hintergrundbeleuchtung per PWM; auch 100 % Helligkeit wird beim Start zuverlässig gesetzt.
+- Kapazitiver Touch (I²C 0x55) mit Tippen, Halten, Wischen und Ziehen.
+- Audio über ES8311 mit Verstärker; **automatische Lautsprecher-Erkennung** beim Start (kurzer, leiser Ton, das Mikrofon
+  hört mit) – manuell überschreibbar.
+- **Radio- und Podcast-Engine**: MP3-Streams, `.m3u`/`.pls`-Playlists, Podcast-Feeds (RSS, neueste Folge),
+  Weiterleitungen, ICY-Titel, Pause mit Fortsetzen an derselben Stelle bei Podcasts.
+- WLAN mit Einrichtung per QR-Code (eigener Zugangspunkt `KumiOS-XXXX` mit Captive Portal), mDNS (`kumios.local`),
+  Zeitsynchronisation per NTP, Zeitzonen.
+- Zufälliges, pro Gerät gespeichertes Passwort für den Einrichtungs-Zugangspunkt (wird nach Werkseinstellungen neu erzeugt).
+- Firmware-Updates über WLAN (OTA, zwei App-Partitionen).
+- **Absturzschutz**: Watchdog für die Oberfläche (5 s), Protokoll der hängenden Stelle; nach drei Abstürzen in Folge
+  startet KumiOS im abgesicherten Modus ohne Widgets. Abgesicherter Modus auch manuell (BOOT beim Einstecken halten).
+- Serielle Diagnose-Konsole (`KUMI …`-Befehle) und Entwickler-Protokoll mit Herzschlag (Bildrate, Zeiten, Speicher).
+
+### Oberfläche
+
+- **Lebendiges Gesicht** in sechs Stilen (Klassisch, Knopfaugen, Pixel, Minimal, Roboter, Katze) mit Blinzeln,
+  Blickbewegung, sieben Stimmungen und automatischem Stilwechsel (10 Minuten, stündlich, täglich).
+- Die Augen folgen dem Finger; Antippen freut das Gesicht; nachts wird es schläfrig.
+- Bis zu zwei **Widget-Kacheln unter den Augen**, optional mit Uhrzeit und Datum.
+- **Kontrollzentrum** (von oben wischen): Helligkeit, Lautstärke, Design, Nachtmodus, Töne, Widgets, Einstellungen.
+- Einstellungen auf dem Gerät: WLAN, Anzeige, Ton, Datum & Uhrzeit, Gesicht, Widgets, Über KumiOS, System.
+- Hell/Dunkel/Automatisch, frei wählbare Akzentfarbe, Nachtmodus mit Zeitfenster, Rückkehr zum Gesicht nach Inaktivität.
+- **Bewegung reduzieren**: keine Animationen, ruhiges Gesicht, Seiten wechseln sofort.
+- Geglättete Grafik mit Inter-Schrift und Material-Symbolen, weiche Seitenübergänge.
+
+### Weboberfläche
+
+- Erreichbar unter `http://kumios.local` mit Live-Bildschirm, Stimmungen, Schnelleinstellungen und optionalem Passwortschutz.
+- Widgets: installieren (Beispiele mit einem Klick oder ZIP), aktivieren, sortieren, einstellen, Zugriffe freigeben,
+  Protokoll ansehen, löschen.
+- **Widget-Studio**: Lua-Editor mit Vorlagen, Installieren mit ⌘S, Live-Protokoll, ZIP-Export, Funktionsreferenz.
+- Karte *Wiedergabe* mit Pause, Stopp und Lautstärke, solange Radio oder ein Podcast läuft.
+- **Listen-Einstellungen** mit Hinzufügen/Entfernen von Einträgen und eingebauter **Sender- und Podcast-Suche**
+  (radio-browser.info, Apple-Podcast-Verzeichnis) mit Hörprobe.
+- Ansichtsseite `/a` für Arbeitszeit-Pakete (ohne Anmeldung, die Daten stehen nur im Link).
+- System: Firmware-Update über WLAN, Neustart, Werkseinstellungen, Entwickler-Protokoll.
+
+### Widget-System
+
+- Kompatibel mit Kumiki-Widgets: JSON-Seiten (Schema 1) und Lua-Programme (Schema 2) inkl. `kumiki.*`-API.
+- Lua 5.4 in einer Sandbox: eigener Lua-Zustand pro Widget, 384 KiB Speicher, Rechenzeitlimit pro Ereignis,
+  HTTPS nur zu freigegebenen Hosts mit Zertifikatsprüfung, Geheimnisse nur als Platzhalter.
+- KumiOS-Erweiterungen: eigene Grafik (`on_draw`, `ui.*`), Touch (`on_touch`), Kacheln unter den Augen (`on_face`,
+  `kumiki.face`), dauerhafter Speicher (`kumiki.save`/`load`, 8 KiB), Hinweise (`kumiki.notify`), bis zu vier Buttons
+  mit Icons, Zeitfunktionen, RGB-LED, Lautstärke, Streams (`kumiki.stream*`, `on_stream`), QR-Codes (`ui.qr`),
+  Geräteadresse (`kumiki.address`), Hardware-Voraussetzungen (`requires`), Einstellungstypen `date` und `list`.
+- Widget-Prüfer `./kumi widget test`: echtes Lua 5.4 mit nachgebauter Geräte-API, spielt alle Ereignisse durch und
+  erkennt z. B. `ui.*`-Aufrufe außerhalb von `on_draw`.
+
+### Widgets
+
+- **Arbeitszeit 3.2.0** – Arbeit und Pausen zählen hoch (ohne Sollzeit), platzsparende Speicherung (13 Zeichen pro
+  Sitzung), Pakete per QR-Code, Ansichtsseite mit Kopieren/E-Mail/Excel, Paketliste, Alles löschen, Wochenansicht.
+- **Atempause 2.0.1** – startet beim Öffnen, Rhythmus einstellbar.
+- **Countdown 2.0.0** – bis zu fünf Termine, jährliche Wiederholung.
+- **Kalender 2.0.0** – Monatsansicht mit Kalenderwochen.
+- **Radio 1.2.0** – eigene Liste mit bis zu 20 Sendern/Podcasts, Suche im Browser, Lautstärke am Gerät.
+- **Stoppuhr 1.0.0** – läuft im Hintergrund weiter.
+- **Timer 1.0.0** – Kurzzeitwecker mit drei Wecktönen.
+- **Tischuhr 2.0.0** – digital oder analog.
+- **Wetter 2.1.0** – Open-Meteo ohne API-Schlüssel, inklusive „wann regnet es“.
+
+### Behoben (während der Entwicklung von 1.0.0)
+
+- Display blieb nach dem Einstecken dunkel, wenn die Helligkeit auf 100 % stand.
+- Radio: Fehler „ui.* ist nur in on_draw() erlaubt“ beim Ändern der Lautstärke.
+- Installer: Knöpfe ohne Funktion, wenn die Bauvorlage statt des fertigen Installers geöffnet wurde;
+  Fehler „Flash-Werkzeug wurde nicht geladen“.
+- `./kumi widget install` über WLAN scheiterte bei größeren Widgets mit „Datei zu groß“.
+- Arbeitszeit-QR-Code öffnete eine Websuche bzw. „Kontakt hinzufügen“ statt der Zeiten.
+
+[1.0.0]: CHANGELOG.md#100--2026-12-10

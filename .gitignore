@@ -1,0 +1,22 @@
+# Python-Umgebung und Werkzeug-Logs
+.venv/
+.venv-install.log
+.pio-install.log
+__pycache__/
+
+# Build-Zwischenstände (firmware/dist/ wird bewusst eingecheckt)
+firmware/.pio/
+firmware/src/generated/
+
+# Sicherungen enthalten den kompletten Flash inkl. WLAN-Passwort und ggf. fremde Firmware
+backups/
+*.backup.bin
+
+# separates Projekt, nicht Teil von KumiOS
+esp32-recon/
+
+# Systemdateien
+.DS_Store
+.vscode/
+.idea/
+.claude/

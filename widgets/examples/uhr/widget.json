@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "kumios.uhr",
+  "name": "Tischuhr",
+  "version": "2.0.0",
+  "theme": "system",
+  "icon": "schedule",
+  "subtitle": "Antippen: analog oder digital",
+  "display": { "source": "time" }
+}
