@@ -1,6 +1,6 @@
 # Installationsanleitung
 
-> Gilt für **KumiOS 1.0.0**. Diese Anleitung wird mit jeder neuen Version angepasst – welche Version du hast,
+> Gilt für **KumiOS 1.1.0**. Diese Anleitung wird mit jeder neuen Version angepasst – welche Version du hast,
 > steht auf dem Gerät unter *Einstellungen → Über KumiOS* und in der Weboberfläche unter *System*.
 > Was sich geändert hat, steht im [CHANGELOG](../CHANGELOG.md).
 
@@ -180,6 +180,12 @@ Beispiel-Widgets einzeln aktualisieren: in der Weboberfläche unter *Widgets* ne
 `./kumi widget install widgets/examples/<name>`. Die Einstellungen und gespeicherten Daten des Widgets bleiben erhalten.
 
 > Nach einem Update **per USB** das Kabel einmal kurz abziehen und wieder einstecken. Nach einem Update über WLAN ist das nicht nötig.
+
+**Von 1.0 auf 1.1:** Die Podcast-Liste im Radio braucht Firmware **und** Widget in der neuen Version. Nach dem
+Firmware-Update daher das Radio-Widget (2.0.0) neu installieren und – falls gewünscht – das neue Widget **Spotify**
+hinzufügen: im Installer unter **Aktualisieren** beide anhaken, oder in der Weboberfläche unter *Widgets → Beispiele*,
+oder per `./kumi widget install widgets/examples/radio` bzw. `widgets/examples/spotify`. Sender, Lautstärke und
+Einstellungen des Radios bleiben erhalten.
 
 ---
 

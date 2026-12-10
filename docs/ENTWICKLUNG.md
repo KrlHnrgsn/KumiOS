@@ -1,6 +1,6 @@
 # Entwicklung
 
-> Stand: KumiOS 1.0.0. Wie das System aufgebaut ist: [SYSTEM.md](SYSTEM.md). Widgets schreiben: [WIDGETS.md](WIDGETS.md).
+> Stand: KumiOS 1.1.0. Wie das System aufgebaut ist: [SYSTEM.md](SYSTEM.md). Widgets schreiben: [WIDGETS.md](WIDGETS.md).
 
 ## Projektstruktur
 

@@ -34,6 +34,9 @@ struct Cmd {
   uint32_t owner;
   String* url;
   String* name;
+  uint32_t at;
+  String* title;
+  String* date;
 };
 QueueHandle_t s_cmds = nullptr;
 TaskHandle_t s_reader = nullptr, s_decoder = nullptr;
@@ -563,6 +566,7 @@ void decodeSession(HMP3Decoder h, uint8_t* in, int16_t* pcm) {
         i.rate = rate;
         i.kbps = kbps;
         i.buffer = fill * 100 / RING;
+        if (!i.live) i.bytePos = s_ringBase + s_consumed;
         if (!i.live && kbps) {
           i.posSec = (uint64_t)(s_ringBase + s_consumed) * 8 / (kbps * 1000);
           i.durSec = s_total ? (uint64_t)s_total * 8 / (kbps * 1000) : 0;
@@ -788,6 +792,7 @@ void runSession(const String& url, uint32_t offset) {
     edit([&](Info& i) {
       i.state = Idle;
       i.posSec = i.durSec;
+      i.ended = !i.live;
     });
   }
 }
@@ -807,8 +812,11 @@ void readerTask(void*) {
     switch (c.k) {
       case Cmd::Start: {
         String url = *c.url, name = *c.name;
+        String title = c.title ? *c.title : String(), date = c.date ? *c.date : String();
         delete c.url;
         delete c.name;
+        delete c.title;
+        delete c.date;
         s_reqUrl = url;
         s_audioUrl = "";
         s_resumeAt = 0;
@@ -817,10 +825,14 @@ void readerTask(void*) {
           i.owner = c.owner;
           i.url = url;
           i.name = name;
+          i.title = title;
+          i.date = date;
+          i.live = c.at == 0 && !title.length();
+          i.bytePos = c.at;
           i.state = Connecting;
         });
-        diag::log("[Radio] starte %s", url.c_str());
-        runSession(url, 0);
+        diag::log("[Radio] starte %s%s", url.c_str(), c.at ? (" ab Byte " + String(c.at)).c_str() : "");
+        runSession(url, c.at);
         break;
       }
       case Cmd::Pause:
@@ -828,6 +840,7 @@ void readerTask(void*) {
           s_resumeAt = live ? 0 : pos;
           diag::log("[Radio] Pause%s", live ? "" : (" bei Byte " + String(pos)).c_str());
           edit([&](Info& i) {
+            if (!live) i.bytePos = pos;
             i.state = Paused;
             i.error = "";
             i.buffer = 0;
@@ -869,11 +882,15 @@ bool ensureTasks() {
   return s_reader && s_decoder;
 }
 
-void send(Cmd::K k, uint32_t owner = 0, const String* url = nullptr, const String* name = nullptr) {
-  Cmd c = {k, owner, url ? new String(*url) : nullptr, name ? new String(*name) : nullptr};
+void send(Cmd::K k, uint32_t owner = 0, const String* url = nullptr, const String* name = nullptr, uint32_t at = 0,
+          const String* title = nullptr, const String* date = nullptr) {
+  Cmd c = {k,  owner, url ? new String(*url) : nullptr, name ? new String(*name) : nullptr,
+           at, title && title->length() ? new String(*title) : nullptr, date && date->length() ? new String(*date) : nullptr};
   if (xQueueSend(s_cmds, &c, pdMS_TO_TICKS(200)) != pdTRUE) {
     delete c.url;
     delete c.name;
+    delete c.title;
+    delete c.date;
   }
 }
 }  // namespace
@@ -882,7 +899,8 @@ void begin() {
   if (!s_mux) s_mux = xSemaphoreCreateMutex();
 }
 
-bool start(uint32_t owner, const String& url, const String& name, String& err) {
+bool start(uint32_t owner, const String& url, const String& name, String& err, uint32_t at, const String& title,
+           const String& date) {
   if (!audio::ok()) {
     err = "kein Audio";
     return false;
@@ -906,9 +924,13 @@ bool start(uint32_t owner, const String& url, const String& name, String& err) {
     i.owner = owner;
     i.url = url;
     i.name = name;
+    i.title = title;
+    i.date = date;
+    i.live = at == 0 && !title.length();
+    i.bytePos = at;
     i.state = Connecting;
   });
-  send(Cmd::Start, owner, &url, &name);
+  send(Cmd::Start, owner, &url, &name, at, &title, &date);
   return true;
 }
 

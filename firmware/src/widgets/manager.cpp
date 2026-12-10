@@ -785,7 +785,10 @@ void loop() {
   httpq::Result hr;
   while (httpq::poll(hr)) {
     Widget* w = byToken(hr.token);
-    if (w) {
+    if (w && hr.kind == 1) {
+      // Podcast-Feed: Folgen ausliefern; ohne on_podcast trotzdem die Folgen-Adressen freigeben
+      if (!runtime::callPodcast(*w, hr.body, hr.len, hr.err[0] ? hr.err : nullptr)) w->feedBusy = false;
+    } else if (w) {
       if (w->pendingHttp) w->pendingHttp--;
       runtime::callHttp(*w, hr.status, hr.body, hr.len, hr.err[0] ? hr.err : nullptr);
     }

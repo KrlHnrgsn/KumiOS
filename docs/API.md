@@ -1,6 +1,6 @@
 # Schnittstellen
 
-> Stand: KumiOS 1.0.0. Die Lua-API für Widgets steht in [WIDGETS.md](WIDGETS.md).
+> Stand: KumiOS 1.1.0. Die Lua-API für Widgets steht in [WIDGETS.md](WIDGETS.md).
 
 KumiOS lässt sich auf zwei Wegen von außen steuern: über die **REST-API** der Weboberfläche (WLAN) und über die
 **serielle Konsole** (USB). Beide benutzt auch das Werkzeug `./kumi`.

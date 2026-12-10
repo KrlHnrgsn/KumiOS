@@ -15,9 +15,11 @@ Widget-System, in dem jeder eigene Widgets in Lua schreiben kann.
 - **Lebendiges Gesicht** in sechs Stilen (Klassisch, Knopfaugen, Pixel, Minimal, Roboter, Katze) mit Blinzeln,
   Blickbewegung und sieben Stimmungen; die Augen folgen dem Finger; automatischer Stilwechsel.
 - **Widgets** als Seiten neben dem Gesicht und als **Kacheln unter den Augen** (bis zu zwei).
-- **Neun mitgelieferte Widgets:** Arbeitszeit (mit QR-Export aufs Handy), Atempause, Countdown, Kalender, Radio &
-  Podcasts, Stoppuhr, Timer, Tischuhr, Wetter.
-- **Internetradio und Podcasts** (MP3, Playlists, RSS) mit Sendersuche im Browser.
+- **Zehn mitgelieferte Widgets:** Arbeitszeit (mit QR-Export aufs Handy), Atempause, Countdown, Kalender, Radio &
+  Podcasts, Spotify, Stoppuhr, Timer, Tischuhr, Wetter.
+- **Internetradio und Podcasts** (MP3, Playlists, RSS) mit Sendersuche im Browser; bei Podcasts Liste aller Folgen,
+  gespeicherter Fortschritt und Weiterhören an der letzten Stelle.
+- **Spotify-Fernbedienung** mit Playlists und Titellisten (Wiedergabe über Spotify Connect, Premium nötig).
 - **Kontrollzentrum**, Hell/Dunkel/Automatisch, freie Akzentfarbe, Nachtmodus, „Bewegung reduzieren“.
 - **Automatische Lautsprecher-Erkennung**: Widgets, die einen Lautsprecher brauchen, erscheinen nur mit Lautsprecher.
 - **Weboberfläche** unter `http://kumios.local` mit Live-Bildschirm, Widget-Verwaltung, Einstellungen, Firmware-Update
@@ -60,7 +62,8 @@ Alle Wege, Updates, Sicherungen und Hilfe bei Problemen: **[Installationsanleitu
 | [Atempause](docs/WIDGET-KATALOG.md#atempause) | geführte Atemübung, startet beim Öffnen, Rhythmus einstellbar |
 | [Countdown](docs/WIDGET-KATALOG.md#countdown) | Tage bis zu bis zu fünf Terminen, auf Wunsch jährlich wiederkehrend |
 | [Kalender](docs/WIDGET-KATALOG.md#kalender) | Monatsansicht mit Kalenderwochen |
-| [Radio](docs/WIDGET-KATALOG.md#radio) | Internetradio und Podcasts über den Lautsprecher, eigene Liste mit Suche im Browser |
+| [Radio](docs/WIDGET-KATALOG.md#radio) | Internetradio und Podcasts über den Lautsprecher, eigene Liste mit Suche im Browser; Podcasts mit Folgenliste, Fortschritt und Weiterhören |
+| [Spotify](docs/WIDGET-KATALOG.md#spotify) | Fernbedienung: Playlists und Titel auf dem Kumiki, Wiedergabe auf Handy/Computer per Spotify Connect (Premium) |
 | [Stoppuhr](docs/WIDGET-KATALOG.md#stoppuhr) | läuft auch im Hintergrund |
 | [Timer](docs/WIDGET-KATALOG.md#timer) | Kurzzeitwecker mit drei Wecktönen |
 | [Tischuhr](docs/WIDGET-KATALOG.md#tischuhr) | digital oder analog |

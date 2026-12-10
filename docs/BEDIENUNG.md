@@ -1,6 +1,6 @@
 # Bedienungsanleitung
 
-> Gilt für KumiOS 1.0.0. Installation: [INSTALLATION.md](INSTALLATION.md).
+> Gilt für KumiOS 1.1.0. Installation: [INSTALLATION.md](INSTALLATION.md).
 
 KumiOS besteht aus drei Teilen, die zusammenspielen:
 

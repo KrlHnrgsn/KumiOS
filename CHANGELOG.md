@@ -5,6 +5,43 @@ Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die V
 [Semantic Versioning](https://semver.org/lang/de/). Die Firmware-Version steht in `firmware/src/config.h`
 (`KUMIOS_VERSION`), jedes Widget hat seine eigene Version in seiner `widget.json`.
 
+## [1.1.0] – 2026-12-10
+
+### Radio 2.0.0: Podcasts mit Folgenliste und Weiterhören
+
+- **Liste aller Folgen:** Bei einem Podcast öffnet ein Tipp auf die Seite die Folgenliste (bis zu 100, neueste zuerst –
+  auch bei Feeds, die die älteste Folge zuerst liefern). Blättern per Wischen oder ⌃/⌄, Tipp auf eine Folge spielt sie.
+- **Fortschritt je Folge:** Neu, angefangen (mit Restzeit und Balken), gehört oder läuft. Die Position wird beim
+  Pausieren, Wechseln und Verlassen der Seite sowie alle 15 s gespeichert und übersteht Neustarts und Updates.
+- **Weiterhören:** Angefangene Folgen starten an der gespeicherten Stelle; „Abspielen“ setzt die zuletzt gehörte,
+  noch nicht fertige Folge fort, sonst die neueste.
+- **YouTube-Links** zeigen einen verständlichen Hinweis, warum sie nicht abspielbar sind, statt eines Fehlers.
+
+### Neues Widget: Spotify 1.0.0
+
+- **Fernbedienung für Spotify:** Playlists und Titellisten auf dem Kumiki, Abspielen eines Titels in seiner Playlist,
+  Zurück/Abspielen/Pause/Weiter, aktueller Titel mit Fortschritt und Gerät, eigene Kachel unter den Augen.
+- Wiedergabe über **Spotify Connect** auf Handy, Computer oder Lautsprecher (Spotify erlaubt kein Abspielen auf
+  fremder Hardware). Ist kein Gerät aktiv, wählt das Widget das zuletzt benutzte bzw. ein verfügbares Gerät.
+- Anmeldung per **OAuth mit PKCE** über eine eigene Spotify-Developer-App (nur Client-ID, kein Secret): QR-Code scannen,
+  Antwort-Adresse in die Einstellungen kopieren. Gespeichert wird nur das Refresh-Token, auf dem Gerät.
+- Nutzt die seit Februar 2026 gültigen Spotify-Endpunkte (`/playlists/{id}/items`); braucht Spotify Premium.
+
+### Widget-API
+
+- `kumiki.podcast(feed)` und Ereignis `on_podcast(url, folgen, titel, err)`: Folgenliste eines Podcast-Feeds
+  (Kennung, Titel, Datum, Adresse, Länge). Der Feed wird auf dem Gerät gestreamt ausgewertet (auch große Feeds),
+  über dieselbe Netzwerk-Warteschlange wie `kumiki.request`. Folgen-Adressen eines eingetragenen Feeds dürfen gestreamt werden.
+- `kumiki.stream(url, name, { at, title, date })`: Start ab einer Byte-Position (HTTP-Range), Titel und Datum der Folge.
+- `kumiki.stream_info()` liefert zusätzlich `byte` (Position in der Datei) und `ended` (bis zum Ende gespielt).
+- `on_touch(0, 0, "up" | "down")` für senkrechtes Wischen auf eigenen Lua-Seiten (z. B. Listen).
+- `kumiki.sha256(daten)` und `kumiki.random(n)` (Hardware-Zufall), z. B. für OAuth-PKCE.
+- Neue Symbole: `queue_music`, `library_music`, `devices`, `replay`, `login`, `smartphone`.
+
+### Werkzeuge
+
+- `tools/widget_check.py` kennt die neuen Funktionen und spielt bei Podcast-Widgets Folgenliste, Blättern und Antippen durch.
+
 ## [1.0.0] – 2026-12-10
 
 Erste öffentliche Version: KumiOS ersetzt die Original-Firmware des Kumiki (Hosyond/LCDwiki ES3C35P,
@@ -109,4 +146,5 @@ ESP32-S3 N16R8) durch ein eigenes, quelloffenes System.
 - `./kumi widget install` über WLAN scheiterte bei größeren Widgets mit „Datei zu groß“.
 - Arbeitszeit-QR-Code öffnete eine Websuche bzw. „Kontakt hinzufügen“ statt der Zeiten.
 
+[1.1.0]: CHANGELOG.md#110--2026-12-10
 [1.0.0]: CHANGELOG.md#100--2026-12-10

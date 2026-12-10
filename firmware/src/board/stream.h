@@ -17,12 +17,16 @@ struct Info {
   String error;
   String date;             // Podcast: Erscheinungsdatum der Folge („1. Dezember 2026, 21:53 Uhr“)
   bool live = true;        // Radio (true) oder Datei/Podcast (false)
+  bool ended = false;      // Datei bis zum Ende gespielt
   uint32_t posSec = 0, durSec = 0, kbps = 0, rate = 0;
+  uint32_t bytePos = 0;    // Datei: aktuelle Position in Bytes (zum späteren Fortsetzen)
   uint8_t buffer = 0;      // Füllstand 0..100 %
 };
 
 void begin();
-bool start(uint32_t owner, const String& url, const String& name, String& err);
+// at: ab dieser Byte-Position (Datei/Podcast-Folge fortsetzen); title/date: Anzeige, bis der Stream eigene liefert
+bool start(uint32_t owner, const String& url, const String& name, String& err, uint32_t at = 0,
+           const String& title = String(), const String& date = String());
 void stop();
 void pause();    // Podcast: Position bleibt erhalten; Radio: wie stop, aber fortsetzbar
 void resume();

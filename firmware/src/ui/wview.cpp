@@ -502,6 +502,9 @@ void swipeVertical(Widget& w, int dir) {
   } else if (w.src == WSource::Calendar) {
     w.calOffset += dir;
     w.dirty = true;
+  } else if (w.L && w.hasTouch) {
+    // eigene Lua-Seiten: senkrechtes Wischen als on_touch(0, 0, "up"/"down") (z. B. für Listen)
+    wm::touch(w, 0, 0, dir > 0 ? "up" : "down");
   }
 }
 

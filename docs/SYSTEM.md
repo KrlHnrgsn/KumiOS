@@ -1,6 +1,6 @@
 # Systembeschreibung
 
-> Stand: KumiOS 1.0.0. Diese Datei erklärt, wie KumiOS intern aufgebaut ist – für alle, die den Code verstehen,
+> Stand: KumiOS 1.1.0. Diese Datei erklärt, wie KumiOS intern aufgebaut ist – für alle, die den Code verstehen,
 > ändern oder auf andere Hardware übertragen wollen.
 
 Inhalt: [Hardware](#hardware) · [Speicheraufteilung](#speicheraufteilung) · [Startablauf](#startablauf) ·

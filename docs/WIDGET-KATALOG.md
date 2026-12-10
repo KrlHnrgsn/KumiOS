@@ -1,6 +1,6 @@
 # Widget-Katalog
 
-> Stand: KumiOS 1.0.0. Alle Widgets liegen im Quellcode unter [`widgets/examples/`](../widgets/examples/) und sind im
+> Stand: KumiOS 1.1.0. Alle Widgets liegen im Quellcode unter [`widgets/examples/`](../widgets/examples/) und sind im
 > Installer und in der Weboberfläche (*Widgets → Beispiele*) enthalten. Wie man eigene Widgets schreibt, steht in
 > [WIDGETS.md](WIDGETS.md).
 
@@ -10,7 +10,8 @@
 | [Atempause](#atempause) | 2.0.1 | Lua | – | eigene |
 | [Countdown](#countdown) | 2.0.0 | Lua | – | eigene (nächster Termin) |
 | [Kalender](#kalender) | 2.0.0 | JSON-Seite | – | Kalenderwoche |
-| [Radio](#radio) | 1.2.0 | Lua | Lautsprecher | eigene (Sender, Titel) |
+| [Radio](#radio) | 2.0.0 | Lua | Lautsprecher | eigene (Sender, Titel) |
+| [Spotify](#spotify) | 1.0.0 | Lua | Internet (Spotify), Spotify Premium | eigene (Titel, Interpret) |
 | [Stoppuhr](#stoppuhr) | 1.0.0 | JSON-Seite | – | laufende Zeit |
 | [Timer](#timer) | 1.0.0 | Lua | Lautsprecher | eigene (Restzeit) |
 | [Tischuhr](#tischuhr) | 2.0.0 | JSON-Seite | – | Uhrzeit |
@@ -145,7 +146,7 @@ gleichen 13-Zeichen-Format. Die Seite ist [`firmware/web/zeit.html`](../firmware
 
 ## Radio
 
-**Internetradio und Podcasts über den Lautsprecher.** `kumios.radio`, 1.2.0 – erscheint nur, wenn ein Lautsprecher
+**Internetradio und Podcasts über den Lautsprecher.** `kumios.radio`, 2.0.0 – erscheint nur, wenn ein Lautsprecher
 erkannt wurde (Berechtigung *Lautsprecher*).
 
 ### Bedienung
@@ -153,13 +154,25 @@ erkannt wurde (Berechtigung *Lautsprecher*).
 | Knopf | Wirkung |
 |---|---|
 | **Zurück** / **Weiter** | vorheriger / nächster Eintrag der Liste |
-| **Abspielen** / **Pause** | startet bzw. pausiert. Podcasts laufen nach einer Pause an derselben Stelle weiter |
+| **Abspielen** / **Pause** | startet bzw. pausiert. Bei einem Podcast geht es mit der zuletzt gehörten, noch nicht fertigen Folge an der gespeicherten Stelle weiter, sonst mit der neuesten |
 
-- Die Seite zeigt den Sender mit aktuellem Songtitel (wenn der Sender ihn mitsendet) bzw. beim Podcast die neueste Folge
-  mit Datum und Position („12:30 von 45:00“), dazu Bitrate und Zustand (live, pausiert, Fehler).
+- Die Seite zeigt den Sender mit aktuellem Songtitel (wenn der Sender ihn mitsendet) bzw. beim Podcast die Folge mit
+  Datum und Position („12:30 von 45:00“, „weiter bei 12:30“), dazu Bitrate und Zustand (live, pausiert, Fehler).
 - **Lautstärke** unten: auf − / + oder direkt auf den Balken tippen.
 - Die Wiedergabe läuft weiter, wenn du die Seite wechselst – außer *Beim Verlassen der Seite anhalten* ist an.
 - In der Weboberfläche erscheint während der Wiedergabe die Karte *Wiedergabe* mit Pause, Stopp und Lautstärke.
+
+### Podcasts: alle Folgen, Fortschritt, weiterhören
+
+- Bei einem Podcast **auf die Seite tippen** – es erscheint die **Liste aller Folgen**, neueste zuerst (bis zu 100,
+  auch bei Feeds, die die älteste Folge zuerst liefern). **Wischen** nach oben/unten oder **⌃ / ⌄** blättert,
+  **Zurück** schließt die Liste.
+- Jede Folge zeigt Datum, Länge und ihren Stand: **Neu**, **noch 23 Min.** (angefangen, mit Fortschrittsbalken),
+  **Gehört** oder **Läuft**.
+- **Antippen** spielt die Folge – eine angefangene **ab der Stelle, an der du angehalten hast**.
+- Gespeichert wird die Position beim Pausieren, beim Wechsel zu einer anderen Folge oder einem Sender, beim Verlassen
+  der Seite und während der Wiedergabe alle 15 Sekunden. Eine Folge gilt als **gehört**, wenn sie zu Ende gespielt
+  wurde. Der Stand bleibt bei Neustart und Updates erhalten (die letzten 100 Folgen).
 
 ### Sender und Podcasts hinzufügen
 
@@ -171,17 +184,69 @@ Im Browser unter *Widgets → Radio → Einstellungen*:
 - **Selbst eintragen:** *＋ Hinzufügen*, Name und Adresse. Möglich sind
   - MP3-Stream-Adressen (z. B. `https://…/stream.mp3`),
   - Playlists `.m3u` und `.pls`,
-  - Podcast-Feeds (RSS) – gespielt wird die neueste Folge.
+  - Podcast-Feeds (RSS) mit MP3-Folgen.
 - Bis zu **20 Einträge**; mit dem Papierkorb entfernen.
 
-Nicht möglich sind YouTube und Spotify (Video bzw. Kopierschutz) sowie AAC-, Ogg- und HLS-Streams. Fast alle Sender
-bieten zusätzlich MP3 an. Tipp: Die Adresse eines Senders findet man auf radio-browser.info oder auf der Website des
-Senders unter „Webradio“/„Stream-Adressen“, die eines Podcasts als „RSS-Feed“.
+**YouTube** geht nicht: YouTube liefert kein MP3, verschlüsselt seine Video-Adressen und erlaubt das Abspielen nur in den
+eigenen Apps. Ein eingetragener YouTube-Link zeigt deshalb einen Hinweis statt eines Fehlers. Viele Podcasts von
+YouTube-Kanälen gibt es zusätzlich als Feed – über die Suche finden. **Spotify** hat Kopierschutz; dafür gibt es das
+Widget [Spotify](#spotify) als Fernbedienung. Ebenfalls nicht möglich sind AAC-, Ogg- und HLS-Streams; fast alle
+Sender bieten zusätzlich MP3 an. Tipp: Die Adresse eines Senders findet man auf radio-browser.info oder auf der Website
+des Senders unter „Webradio“/„Stream-Adressen“, die eines Podcasts als „RSS-Feed“.
 
 | Einstellung | Standard |
 |---|---|
 | Sender & Podcasts | Deutschlandfunk, Deutschlandfunk Kultur, 1LIVE, SWR3, tagesschau in 100 Sekunden |
 | Beim Verlassen der Seite anhalten | aus |
+
+---
+
+## Spotify
+
+**Fernbedienung für Spotify mit Playlists und Titellisten.** `kumios.spotify`, 1.0.0 – braucht **Spotify Premium** und
+die Freigabe für die Hosts `accounts.spotify.com` und `api.spotify.com`.
+
+Gespielt wird **nicht auf dem Kumiki**, sondern über Spotify Connect auf deinem Handy, Computer, Tablet oder
+Lautsprecher: Spotify erlaubt das Abspielen nur in seinen eigenen Apps (Kopierschutz). Der Kumiki zeigt deine
+Playlists und ihre Titel und steuert die Wiedergabe.
+
+### Einmalig einrichten
+
+1. Auf [developer.spotify.com](https://developer.spotify.com/dashboard) mit deinem Spotify-Konto anmelden und
+   **Create app** wählen. Name und Beschreibung sind frei. Als **Redirect URI** genau
+   `http://127.0.0.1:8888/callback` eintragen, bei den APIs **Web API** anhaken und speichern.
+   (Spotify verlangt, dass der Besitzer der App Premium hat.)
+2. Die **Client ID** der App kopieren (ein Client-Secret wird nicht gebraucht) und im Browser unter
+   *Widgets → Spotify → Einstellungen* bei *Client-ID deiner Spotify-App* eintragen.
+3. Der Kumiki zeigt einen **QR-Code**. Mit dem Handy scannen und bei Spotify anmelden. Danach versucht der Browser,
+   `127.0.0.1` zu öffnen, und meldet einen Fehler – **das ist richtig**. Die komplette Adresse aus der Adresszeile
+   (`http://127.0.0.1:8888/callback?code=…`) kopieren und unter *Widgets → Spotify → Einstellungen* bei
+   *Antwort-Adresse nach der Anmeldung* einfügen und speichern. Der Anmelde-Link steht auch im Protokoll des Widgets
+   (`./kumi widget log kumios.spotify`), falls du ihn lieber am Computer öffnest.
+
+Gespeichert wird nur das Anmelde-Token, im Speicher des Widgets auf dem Gerät. Abmelden: die Client-ID leeren oder
+ändern. Läuft die Anmeldung ab, zeigt das Widget wieder den QR-Code.
+
+### Bedienung
+
+| Knopf | Wirkung |
+|---|---|
+| **⏮** / **⏭** | vorheriger / nächster Titel |
+| **Abspielen** / **Pause** | setzt die Wiedergabe fort bzw. pausiert sie |
+
+- Die Seite zeigt Titel, Interpret, das Gerät, auf dem gespielt wird, und den Fortschritt.
+- **Antippen** öffnet **deine Playlists**; ein Tipp auf eine Playlist zeigt ihre **Titelliste**, ein Tipp auf einen
+  Titel spielt die Playlist ab diesem Titel. Blättern mit Wischen oder ⌃ / ⌄; weitere Einträge werden beim Blättern
+  nachgeladen (bis zu 100 Playlists und 300 Titel je Playlist).
+- Läuft gerade nirgends Spotify, startet das Widget auf dem zuletzt benutzten Gerät bzw. auf einem, das Spotify gerade
+  geöffnet hat. Findet es keins: Spotify auf dem Handy oder Computer öffnen und noch einmal tippen.
+- Spotify zeigt mit einer App im Entwicklungsmodus nur die Titel **eigener** Playlists (und solcher, an denen du
+  mitarbeitest); von Spotify erstellte Playlists wie „Mix der Woche“ lassen sich nicht öffnen.
+
+| Einstellung | Standard |
+|---|---|
+| Client-ID deiner Spotify-App | leer |
+| Antwort-Adresse nach der Anmeldung | leer |
 
 ---
 

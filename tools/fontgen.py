@@ -63,6 +63,7 @@ format_list_bulleted update help visibility key person grade psychology eco pets
 rocket_launch sports_esports headphones podcasts radio air umbrella snowing
 clear_night partly_cloudy_night filter_drama humidity_percentage brightness_low
 brightness_high timer_off check_circle cancel radio_button_unchecked
+queue_music library_music devices replay login smartphone
 """.split()
 
 ICON_FONTS = [

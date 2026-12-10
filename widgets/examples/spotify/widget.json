@@ -1,0 +1,50 @@
+{
+  "schema": 2,
+  "id": "kumios.spotify",
+  "name": "Spotify",
+  "version": "1.0.0",
+  "theme": "system",
+  "icon": "library_music",
+  "accent": "#1ED760",
+  "lightAccent": "#15803D",
+  "subtitle": "Fernbedienung für Spotify",
+  "description": "Zeigt deine Spotify-Playlists und ihre Titel; ein Tipp auf einen Titel spielt ihn über Spotify Connect auf deinem Handy, Computer oder Lautsprecher ab (nicht auf dem Kumiki selbst – Spotify erlaubt kein Abspielen auf fremder Hardware). Dazu Zurück, Abspielen/Pause und Weiter. Braucht Spotify Premium und einmalig eine eigene, kostenlose App auf developer.spotify.com (Redirect-URI http://127.0.0.1:8888/callback). Die Client-ID trägst du hier ein, danach zeigt das Widget einen QR-Code zum Anmelden. Gespeichert wird nur das Anmelde-Token, auf dem Gerät.",
+  "entry": "main.lua",
+  "display": {
+    "source": "script"
+  },
+  "permissions": {
+    "hosts": [
+      "accounts.spotify.com",
+      "api.spotify.com"
+    ]
+  },
+  "buttons": [
+    {
+      "label": "Zurück",
+      "icon": "skip_previous"
+    },
+    {
+      "label": "Abspielen",
+      "icon": "play_arrow"
+    },
+    {
+      "label": "Weiter",
+      "icon": "skip_next"
+    }
+  ],
+  "settings": [
+    {
+      "key": "client",
+      "label": "Client-ID deiner Spotify-App",
+      "type": "text",
+      "default": ""
+    },
+    {
+      "key": "antwort",
+      "label": "Antwort-Adresse nach der Anmeldung",
+      "type": "text",
+      "default": ""
+    }
+  ]
+}

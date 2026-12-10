@@ -5,6 +5,8 @@
 #include <math.h>
 #include "esp_heap_caps.h"
 #include "mbedtls/base64.h"
+#include "psa/crypto.h"
+#include "esp_random.h"
 #include "../config.h"
 #include "../ui/ui.h"
 #include "../board/audio.h"
@@ -902,6 +904,24 @@ bool userUrl(Widget* w, const String& url) {
   return false;
 }
 
+uint32_t fnv1a(const String& s) {
+  uint32_t h = 2166136261u;
+  for (size_t i = 0; i < s.length(); i++) {
+    h ^= (uint8_t)s[i];
+    h *= 16777619u;
+  }
+  return h;
+}
+
+// Folge aus einem Podcast-Feed, den der Nutzer eingetragen hat (kumiki.podcast)?
+bool episodeUrl(Widget* w, const String& url) {
+  uint32_t h = fnv1a(url);
+  for (uint32_t v : w->okUrls)
+    if (v == h) return true;
+  return false;
+}
+
+// kumiki.stream(url, name [, {at = byte, title = "…", date = "…"}])
 int k_stream(lua_State* L) {
   Widget* w = W(L);
   if (!w->wantSpeaker || !w->granted) return fail(L, "Lautsprecher nicht freigegeben");
@@ -909,10 +929,64 @@ int k_stream(lua_State* L) {
   String url = luaL_checkstring(L, 1);
   url.trim();
   String name = lua_isstring(L, 2) ? utf8Clip(lua_tostring(L, 2), 60) : String();
-  if (!userUrl(w, url)) return fail(L, "Adresse muss in den Einstellungen des Widgets stehen");
+  uint32_t at = 0;
+  String title, date;
+  if (lua_istable(L, 3)) {
+    lua_getfield(L, 3, "at");
+    if (lua_isnumber(L, -1) && lua_tonumber(L, -1) > 0) at = (uint32_t)lua_tonumber(L, -1);
+    lua_pop(L, 1);
+    lua_getfield(L, 3, "title");
+    if (lua_isstring(L, -1)) title = utf8Clip(lua_tostring(L, -1), 120);
+    lua_pop(L, 1);
+    lua_getfield(L, 3, "date");
+    if (lua_isstring(L, -1)) date = utf8Clip(lua_tostring(L, -1), 40);
+    lua_pop(L, 1);
+  }
+  if (!userUrl(w, url) && !episodeUrl(w, url)) return fail(L, "Adresse muss in den Einstellungen des Widgets stehen");
   String err;
-  if (!stream::start(w->token, url, name, err)) return fail(L, err.c_str());
+  if (!stream::start(w->token, url, name, err, at, title, date)) return fail(L, err.c_str());
   lua_pushboolean(L, 1);
+  return 1;
+}
+
+// kumiki.podcast(feed) – Folgenliste eines Podcasts laden; Ergebnis kommt über on_podcast(url, folgen, titel, err)
+int k_podcast(lua_State* L) {
+  Widget* w = W(L);
+  if (!w->wantSpeaker || !w->granted) return fail(L, "Lautsprecher nicht freigegeben");
+  String url = luaL_checkstring(L, 1);
+  url.trim();
+  if (!url.startsWith("http://") && !url.startsWith("https://")) return fail(L, "Adresse muss mit http:// oder https:// beginnen");
+  if (!userUrl(w, url)) return fail(L, "Adresse muss in den Einstellungen des Widgets stehen");
+  if (!net::connected()) return fail(L, "kein WLAN");
+  if (url.startsWith("https://") && !net::timeValid()) return fail(L, "Uhrzeit noch nicht synchron");
+  if (w->feedBusy) return fail(L, "beschäftigt");
+  String err;
+  if (!httpq::enqueueFeed(w->token, url, err)) return fail(L, err.c_str());
+  w->feedBusy = true;
+  lua_pushboolean(L, 1);
+  return 1;
+}
+
+// kumiki.sha256(daten) -> 32 Bytes (z. B. für OAuth-PKCE)
+int k_sha256(lua_State* L) {
+  size_t n = 0;
+  const char* d = luaL_checklstring(L, 1, &n);
+  uint8_t out[32];
+  size_t olen = 0;
+  psa_crypto_init();  // mehrfach aufrufbar
+  if (psa_hash_compute(PSA_ALG_SHA_256, (const uint8_t*)d, n, out, sizeof(out), &olen) != PSA_SUCCESS || olen != 32)
+    return luaL_error(L, "sha256 fehlgeschlagen");
+  lua_pushlstring(L, (const char*)out, 32);
+  return 1;
+}
+
+// kumiki.random(n) -> n zufällige Bytes aus dem Hardware-Zufallsgenerator (1–64)
+int k_random(lua_State* L) {
+  int n = (int)luaL_checkinteger(L, 1);
+  if (n < 1 || n > 64) return luaL_error(L, "random: 1 bis 64 Bytes");
+  uint8_t b[64];
+  esp_fill_random(b, n);
+  lua_pushlstring(L, (const char*)b, n);
   return 1;
 }
 
@@ -963,7 +1037,7 @@ int k_stream_info(lua_State* L) {
   Widget* w = W(L);
   stream::Info i = stream::info();
   bool mine = i.owner && i.owner == w->token;
-  lua_createtable(L, 0, 12);
+  lua_createtable(L, 0, 16);
   lua_pushstring(L, stream::stateName(i.state));
   lua_setfield(L, -2, "state");
   lua_pushboolean(L, mine);
@@ -990,6 +1064,10 @@ int k_stream_info(lua_State* L) {
   lua_setfield(L, -2, "kbps");
   lua_pushinteger(L, i.buffer);
   lua_setfield(L, -2, "buffer");
+  lua_pushinteger(L, mine ? i.bytePos : 0);
+  lua_setfield(L, -2, "byte");
+  lua_pushboolean(L, mine && i.ended);
+  lua_setfield(L, -2, "ended");
   return 1;
 }
 
@@ -1069,7 +1147,8 @@ const luaL_Reg kKumiki[] = {
     {"redraw", k_redraw},   {"log", k_log},           {"face", k_face},       {"buttons", k_buttons},
     {"speaker", k_speaker}, {"stream", k_stream},   {"stream_stop", k_stream_stop},
     {"stream_pause", k_stream_pause}, {"stream_resume", k_stream_resume}, {"stream_info", k_stream_info},
-    {"volume", k_volume},   {"address", k_address},
+    {"volume", k_volume},   {"address", k_address}, {"podcast", k_podcast}, {"sha256", k_sha256},
+    {"random", k_random},
     {nullptr, nullptr}};
 
 const luaL_Reg kUi[] = {
@@ -1315,6 +1394,92 @@ bool callHttp(Widget& w, int status, const char* body, size_t len, const char* e
   if (err && *err) lua_pushstring(w.L, err);
   else lua_pushnil(w.L);
   return pcallTop(w, 3, LUA_EVENT_BUDGET_MS * 2);
+}
+
+// Ergebnis von kumiki.podcast in Lua-Werte umwandeln – geschützt (lua_pcall), falls der Speicher knapp wird.
+struct FeedParse {
+  Widget* w;
+  const char* body;
+  size_t len;
+};
+int buildEpisodes(lua_State* L) {
+  FeedParse* fp = (FeedParse*)lua_touserdata(L, 1);
+  Widget& w = *fp->w;
+  String feed, title;
+  int n = 0;
+  lua_newtable(L);
+  const char* p = fp->body;
+  const char* end = p ? p + fp->len : p;
+  bool head = true;
+  while (p && p < end) {
+    const char* rec = (const char*)memchr(p, '\x1e', end - p);
+    if (!rec) rec = end;
+    const char* f[5] = {};
+    size_t fl[5] = {};
+    int k = 0;
+    const char* q = p;
+    while (q <= rec && k < 5) {
+      const char* sep = (const char*)memchr(q, '\x1f', rec - q);
+      if (!sep) sep = rec;
+      f[k] = q;
+      fl[k] = sep - q;
+      k++;
+      q = sep + 1;
+    }
+    if (head) {
+      if (k >= 1) feed = String(f[0], fl[0]);
+      if (k >= 2) title = String(f[1], fl[1]);
+      head = false;
+    } else if (k == 5) {
+      uint32_t h = fnv1a(String(f[3], fl[3]));
+      bool known = false;
+      for (uint32_t v : w.okUrls) known |= v == h;
+      if (!known) {
+        if (w.okUrls.size() >= 600) w.okUrls.erase(w.okUrls.begin(), w.okUrls.begin() + 100);
+        w.okUrls.push_back(h);
+      }
+      lua_createtable(L, 0, 5);
+      lua_pushlstring(L, f[0], fl[0]);
+      lua_setfield(L, -2, "id");
+      lua_pushlstring(L, f[1], fl[1]);
+      lua_setfield(L, -2, "title");
+      lua_pushlstring(L, f[2], fl[2]);
+      lua_setfield(L, -2, "date");
+      lua_pushlstring(L, f[3], fl[3]);
+      lua_setfield(L, -2, "url");
+      lua_pushinteger(L, strtoul(String(f[4], fl[4]).c_str(), nullptr, 10));
+      lua_setfield(L, -2, "dur");
+      lua_rawseti(L, -2, ++n);
+    }
+    p = rec + 1;
+  }
+  lua_pushstring(L, feed.c_str());
+  if (title.length()) lua_pushstring(L, title.c_str());
+  else lua_pushnil(L);
+  return 3;  // folgen, url, titel
+}
+
+// on_podcast(url, folgen, titel, err): folgen = { {id, title, date, url, dur}, … } (neueste zuerst)
+bool callPodcast(Widget& w, const char* body, size_t len, const char* err) {
+  w.feedBusy = false;
+  if (!pushFn(w, "on_podcast")) return false;
+  lua_State* L = w.L;
+  FeedParse fp = {&w, body, len};
+  lua_pushcfunction(L, buildEpisodes);
+  lua_pushlightuserdata(L, &fp);
+  if (lua_pcall(L, 1, 3, 0) != LUA_OK) {  // kein Speicher: ohne Folgen melden
+    lua_pop(L, 1);
+    lua_newtable(L);
+    lua_pushstring(L, "");
+    lua_pushnil(L);
+    err = "zu wenig Speicher für die Folgenliste";
+  }
+  // Stack: fn, folgen, url, titel  ->  fn, url, folgen, titel, err
+  lua_rotate(L, -3, 2);  // fn, url, titel, folgen
+  lua_insert(L, -2);     // fn, url, folgen, titel
+  if (err && *err) lua_pushstring(L, err);
+  else lua_pushnil(L);
+  return pcallTop(w, 4, LUA_EVENT_BUDGET_MS * 2);
 }
 
 bool callRecord(Widget& w, const int16_t* pcm, size_t samples, float level, const char* err) {

@@ -1,6 +1,6 @@
 # Widgets für KumiOS – Entwicklerhandbuch
 
-> Stand: KumiOS 1.0.0. Was die mitgelieferten Widgets können, steht im [Widget-Katalog](WIDGET-KATALOG.md).
+> Stand: KumiOS 1.1.0. Was die mitgelieferten Widgets können, steht im [Widget-Katalog](WIDGET-KATALOG.md).
 
 Ein Widget ist eine eigene Seite auf dem Display. Es gibt zwei Arten:
 
@@ -137,11 +137,12 @@ Werte trägt man im Browser ein: *Widgets → Einstellungen*. `secret`-Werte ver
 | `on_stream(zustand)` | **KumiOS:** dein Radio-/Podcast-Stream hat den Zustand gewechselt (siehe unten) |
 | `on_button(i)` | Button `i` (ab 1) |
 | `on_http(status, body, err)` | Antwort auf `kumiki.request` (`err` = `nil` bei Erfolg) |
+| `on_podcast(url, folgen, titel, err)` | **KumiOS 1.1:** Folgenliste eines Podcasts ist da (Antwort auf `kumiki.podcast`, siehe unten) |
 | `on_theme(mode)` | Gerätedesign wechselt (`"light"`/`"dark"`), nur bei `"theme": "system"` |
 | `on_record(pcm, level, err)` | Aufnahme fertig (PCM 16 kHz mono s16le, `level` 0–1) |
 | `on_play(err)` | Wiedergabe/Ton fertig |
 | `on_draw()` | **KumiOS:** eigene Grafik zeichnen (siehe `ui.*`) |
-| `on_touch(x, y, art)` | **KumiOS:** Tipp in den Inhaltsbereich (`art` = `"tap"`), Koordinaten relativ zum Inhalt |
+| `on_touch(x, y, art)` | **KumiOS:** Tipp in den Inhaltsbereich (`art` = `"tap"`), Koordinaten relativ zum Inhalt. **Ab 1.1** zusätzlich senkrechtes Wischen: `art` = `"up"` (nach oben gewischt – in einer Liste weiterblättern) bzw. `"down"`, dann mit `x = y = 0` |
 | `on_face()` | **KumiOS:** eigene Kachel **unter den Augen** zeichnen (mit `ui.*`). Größen: breit 264 × 96 px (eine Kachel) oder schmal 115 × 96 px (zwei Kacheln); ist die Uhr ausgeblendet, sind die Kacheln 160 px hoch. Mit `ui.width()`/`ui.height()` abfragen und das Layout anpassen – Beispiele: `wetter`, `arbeitszeit`, `radio` |
 
 ### Anzeige
@@ -192,6 +193,8 @@ end
 - Zertifikate werden geprüft – dafür muss die Uhrzeit synchron sein (passiert automatisch mit WLAN)
 - keine Weiterleitungen, Anfrage und Antwort je max. 32 KiB, max. 2 gleichzeitige Anfragen pro Widget
 - Hilfen: `kumiki.json(text)`, `kumiki.encode(tabelle)`, `kumiki.urlencode(text)`, `kumiki.base64(bytes)`, `kumiki.unbase64(text)`
+- **KumiOS 1.1:** `kumiki.sha256(daten)` liefert die 32 Bytes des SHA-256-Hashes, `kumiki.random(n)` n zufällige Bytes
+  (1–64) aus dem Hardware-Zufallsgenerator – z. B. für OAuth mit PKCE ohne Client-Secret (Beispiel: `widgets/examples/spotify`)
 
 ### Audio (Berechtigung `speaker` / `microphone`)
 
@@ -203,19 +206,35 @@ Alle liefern `true` oder `nil, fehler`; das Ergebnis kommt über `on_play` / `on
 ### Radio & Podcasts (KumiOS, Berechtigung `speaker`)
 
 KumiOS streamt MP3 aus dem Internet über den Lautsprecher – Internetradio, einzelne MP3-Dateien, Playlists
-(`.m3u`/`.pls`) und Podcast-Feeds (RSS: es wird die neueste Folge gespielt). Weiterleitungen und Songtitel (ICY)
+(`.m3u`/`.pls`) und Podcast-Feeds (RSS: `kumiki.stream` spielt die neueste Folge; mit `kumiki.podcast` gibt es alle). Weiterleitungen und Songtitel (ICY)
 werden unterstützt. AAC, Ogg und HLS (`.m3u8`-Segmente) gehen nicht – die meisten Sender bieten zusätzlich MP3 an.
 
 | Funktion | |
 |---|---|
-| `kumiki.stream(url, name)` | Stream starten. **Die Adresse muss in den Einstellungen des Widgets stehen** (vom Nutzer eingetragen oder als `default`, auch als Zelle einer `list`) – so entscheidest immer du, was abgespielt wird |
+| `kumiki.stream(url, name, opts)` | Stream starten. **Die Adresse muss in den Einstellungen des Widgets stehen** (vom Nutzer eingetragen oder als `default`, auch als Zelle einer `list`) – so entscheidest immer du, was abgespielt wird. Ebenfalls erlaubt: Folgen-Adressen, die `kumiki.podcast` für einen solchen Feed geliefert hat. **Ab 1.1** optional `opts = { at = byte, title = "…", date = "…" }`: ab Byte-Position `at` starten (zum Weiterhören, Wert aus `stream_info().byte`), Titel und Datum der Folge für die Anzeige |
+| `kumiki.podcast(feed)` | **KumiOS 1.1:** Folgenliste eines Podcast-Feeds laden (Adresse aus den Einstellungen). Das Ergebnis kommt über `on_podcast(url, folgen, titel, err)`: `folgen` ist eine Liste `{ id, title, date, url, dur }` (neueste zuerst, höchstens 100; `id` ist eine feste Kennung aus der GUID, `dur` die Länge in Sekunden oder 0), `titel` der Name des Podcasts. Es läuft immer nur eine Abfrage je Widget |
 | `kumiki.stream_pause()` · `kumiki.stream_resume()` | Pause/Weiter – Podcasts laufen an derselben Stelle weiter |
 | `kumiki.stream_stop()` | beenden |
-| `kumiki.stream_info()` | Tabelle: `state` (`idle`, `connecting`, `buffering`, `playing`, `paused`, `error`), `mine`, `url`, `name`, `station`, `title`, `date` (Podcast-Folge), `error`, `live`, `pos`, `dur` (Sekunden), `kbps`, `buffer` (%) |
+| `kumiki.stream_info()` | Tabelle: `state` (`idle`, `connecting`, `buffering`, `playing`, `paused`, `error`), `mine`, `url`, `name`, `station`, `title`, `date` (Podcast-Folge), `error`, `live`, `pos`, `dur` (Sekunden), `kbps`, `buffer` (%); **ab 1.1** `byte` (aktuelle Position in der Datei, für `opts.at`) und `ended` (`true`, wenn die Folge bis zum Ende gespielt wurde) |
 
 Es gibt einen Stream für das ganze Gerät; er läuft weiter, wenn du die Seite wechselst (`on_close` kann ihn anhalten),
 und endet, wenn das Widget deaktiviert oder gelöscht wird. Töne, Timer-Klingeln und Aufnahmen haben Vorrang: der
-Stream pausiert dann. Beispiel: `widgets/examples/radio`.
+Stream pausiert dann. Beispiel: `widgets/examples/radio` (Folgenliste mit gespeichertem Fortschritt je Folge).
+
+```lua
+-- Folgen laden, die neueste ab der gespeicherten Stelle spielen, beim Pausieren die Stelle merken
+local folge
+function on_start() kumiki.podcast(kumiki.get("feed")) end
+function on_podcast(url, folgen, titel, err)
+  if err then print(err) return end
+  folge = folgen[1]
+  kumiki.stream(folge.url, titel, { at = kumiki.load(folge.id, 0), title = folge.title, date = folge.date })
+end
+function on_stream(zustand)
+  local i = kumiki.stream_info()
+  if zustand == "paused" and folge and i.byte > 0 then kumiki.save(folge.id, i.byte) end
+end
+```
 
 ### Eigene Grafik – `ui.*` (KumiOS, nur in `on_draw`)
 

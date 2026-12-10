@@ -101,6 +101,7 @@ MOCK = r"""
 local log = {}
 local calls = { show = 0, text = 0, plot = 0, draw = 0, request = 0 }
 local stored = {}
+pending_feeds, episodes = {}, {}
 local settings, hosts = ...
 local function str(v) return tostring(v) end
 local function num(v, name)
@@ -144,8 +145,29 @@ kumiki = {
   buttons = function(t) assert(type(t) == "table", "buttons erwartet eine Tabelle"); log[#log+1] = "buttons: " .. #t end,
   face = function(title, value, icon) end,
   speaker = function() return true end,
-  stream = function(url, name)
+  stream = function(url, name, opts)
     assert(type(url) == "string", "stream: Adresse erwartet")
+    assert(opts == nil or type(opts) == "table", "stream: drittes Argument muss eine Tabelle sein")
+    local ok = episodes[url] or false
+    for _, v in pairs(settings) do
+      if v == url then ok = true end
+      if type(v) == "table" then
+        for _, r in ipairs(v) do for _, c in ipairs(r) do if c == url then ok = true end end end
+      end
+    end
+    if not ok then return nil, "Adresse muss in den Einstellungen des Widgets stehen" end
+    stream_state = { state = "connecting", mine = true, url = url, name = name or "", station = "", title = opts and opts.title or "", error = "", date = "", live = not (opts and opts.title), pos = 0, dur = 0, kbps = 0, buffer = 0, byte = opts and opts.at or 0, ended = false }
+    log[#log+1] = "stream: " .. url .. (opts and opts.at and opts.at > 0 and (" ab " .. opts.at) or "")
+    return true
+  end,
+  stream_stop = function() stream_state = nil end,
+  stream_pause = function() if stream_state then stream_state.state = "paused" end end,
+  stream_resume = function() if stream_state then stream_state.state = "connecting" end end,
+  stream_info = function()
+    return stream_state or { state = "idle", mine = false, url = "", name = "", station = "", title = "", error = "", date = "", live = true, pos = 0, dur = 0, kbps = 0, buffer = 0, byte = 0, ended = false }
+  end,
+  podcast = function(url)
+    assert(type(url) == "string", "podcast: Adresse erwartet")
     local ok = false
     for _, v in pairs(settings) do
       if v == url then ok = true end
@@ -154,16 +176,12 @@ kumiki = {
       end
     end
     if not ok then return nil, "Adresse muss in den Einstellungen des Widgets stehen" end
-    stream_state = { state = "connecting", mine = true, url = url, name = name or "", station = "", title = "", error = "", date = "", live = true, pos = 0, dur = 0, kbps = 0, buffer = 0 }
-    log[#log+1] = "stream: " .. url
+    pending_feeds[#pending_feeds+1] = url
+    log[#log+1] = "podcast: " .. url
     return true
   end,
-  stream_stop = function() stream_state = nil end,
-  stream_pause = function() if stream_state then stream_state.state = "paused" end end,
-  stream_resume = function() if stream_state then stream_state.state = "connecting" end end,
-  stream_info = function()
-    return stream_state or { state = "idle", mine = false, url = "", name = "", station = "", title = "", error = "", date = "", live = true, pos = 0, dur = 0, kbps = 0, buffer = 0 }
-  end,
+  sha256 = function(s) assert(type(s) == "string", "sha256: Text erwartet"); return string.rep("\0", 32) end,
+  random = function(n) assert(math.type(n) == "integer" and n >= 1 and n <= 64, "random: 1 bis 64 Bytes"); return string.rep("\1", n) end,
   volume = function(v) if v then vol = math.max(0, math.min(100, v)) end return vol or 70 end,
   log = function(...) end,
 }
@@ -281,6 +299,29 @@ def run(folder):
         ev("on_draw")
     if ev("on_config"):
         called.append("on_config")
+    # Podcast-Feeds: Folgenliste ausliefern, Liste öffnen, wischen, Folge antippen
+    if G["on_podcast"] is not None:
+        feeds = list(G["pending_feeds"].values())
+        L.execute("pending_feeds = {}")
+        for url in feeds[:2]:
+            eps = L.eval("""function(url)
+              local t = {}
+              for i = 1, 25 do
+                local u = "https://cdn.example.org/ep" .. i .. ".mp3"
+                episodes[u] = true
+                t[i] = { id = string.format("%08x", i), title = "Folge " .. i .. " – ein ziemlich langer Titel einer Podcastfolge",
+                         date = i .. ". Dez.", url = u, dur = 1800 + i }
+              end
+              return t
+            end""")(url)
+            ev("on_podcast", url, eps, "Beispiel-Podcast", None)
+        ev("on_podcast", "https://example.org/kaputt.xml", L.table(), None, "Das ist kein Podcast-Feed")
+        ev("on_draw")
+        for args in [(100, 60, "tap"), (0, 0, "up"), (0, 0, "up"), (0, 0, "down"), (100, 100, "tap"), (100, 150, "tap")]:
+            ev("on_touch", *args); ev("on_draw")
+        for i in range(1, len(m.get("buttons", [])) + 1):
+            ev("on_button", i); ev("on_draw")
+        called.append("on_podcast")
     # Radio/Podcast: Statuswechsel durchspielen
     if G["on_stream"] is not None:
         L.execute("if stream_state then stream_state.state='playing'; stream_state.title='Ein sehr langer Titel – Interpret'; stream_state.live=false; stream_state.dur=120; stream_state.pos=30 end")

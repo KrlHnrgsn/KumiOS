@@ -2,13 +2,13 @@
   "schema": 2,
   "id": "kumios.radio",
   "name": "Radio",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "theme": "system",
   "icon": "radio",
   "accent": "#F2A7C3",
   "lightAccent": "#BE185D",
   "subtitle": "Internetradio & Podcasts",
-  "description": "Spielt Internetradio und Podcasts (MP3) über den Lautsprecher. Sender und Podcasts findest du im Browser unter Widgets → Radio → Einstellungen über die Suche (ein Tipp auf ＋ fügt sie hinzu) oder trägst Adressen selbst ein (bis zu 20). Bei einem Podcast wird die neueste Folge gespielt; Podcasts lassen sich pausieren und laufen an derselben Stelle weiter. Erscheint nur, wenn ein Lautsprecher angeschlossen ist.",
+  "description": "Spielt Internetradio und Podcasts (MP3) über den Lautsprecher. Sender und Podcasts findest du im Browser unter Widgets → Radio → Einstellungen über die Suche (ein Tipp auf ＋ fügt sie hinzu) oder trägst Adressen selbst ein (bis zu 20). Bei einem Podcast zeigt ein Tipp auf die Seite die Liste aller Folgen (wischen oder ⌃/⌄ zum Blättern, Tipp auf eine Folge spielt sie). Das Widget merkt sich, welche Folgen du angefangen oder gehört hast und wo du angehalten hast – „Abspielen“ macht dort weiter. YouTube-Links funktionieren nicht (YouTube liefert kein MP3 und erlaubt kein Abspielen außerhalb der eigenen Apps). Erscheint nur, wenn ein Lautsprecher angeschlossen ist.",
   "entry": "main.lua",
   "display": {
     "source": "script"

@@ -99,6 +99,8 @@ struct Widget {
   String faceTitle, faceValue, faceIcon;  // kumiki.face(…)
   bool faceData = false;
   uint8_t pendingHttp = 0;
+  bool feedBusy = false;                // kumiki.podcast läuft
+  std::vector<uint32_t> okUrls;         // Folgen-Adressen aus Podcast-Feeds der Einstellungen (FNV-1a), dürfen streamen
   uint32_t lastTick = 0;
   bool dirty = true;
   bool buttonsChanged = true;  // Buttons neu zeichnen (sonst reicht der Inhaltsbereich)
